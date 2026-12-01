@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <title>UniLink - المجتمع</title>
+</head>
+<body>
+    <header>
+        <img src="images/unilink-logo.png" class="site-logo" alt="UniLink">
+        <nav><ul>
+            <li><a href="index.html">الرئيسية</a></li>
+            <li><a href="universities.html">الجامعات</a></li>
+            <li><a href="add-group-form.html">أضف مجموعة</a></li>
+            <li><a href="my-groups.html">المجموعات</a></li>
+            <li><a href="community.html" class="active">المجتمع</a></li>
+        </ul></nav>
+    </header>
+
+    <main>
+        <section>
+            <h2>المجتمع الطلابي</h2>
+            <p>استعرض المصادر والملخصات الخاصة بجامعتك أو أضف مصدراً جديداً</p>
+            <div class="action-box">
+                <a href="add-share-form.html" class="btn-main">إضافة مصدر تعليمي</a>
+            </div>
+            <h3>المصادر المشتركة</h3>
+            <div id="shares-list" class="cards-grid"></div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+    <script src="resources.js"></script>
+    <script>
+        async function loadCommunity() {
+            var container = document.getElementById('shares-list');
+            var user = getCurrentUser();
+            try {
+                var u = await sessionUser();
+                if (u) {
+                    user = {
+                        id: u.id, name: u.student_name, university: u.university,
+                        major: u.major, email: u.email, role: u.role,
+                        verified: u.verified, isAllUniversities: u.role === 'leader'
+                    };
+                    setCurrentUser(user);
+                }
+            } catch (err) {}
+
+            var query = {};
+            if (user && user.role !== 'leader' && user.university) {
+                query.university = user.university;
+            }
+
+            try {
+                var data = await shareAPI('list', query);
+                var items = data.shares || [];
+                if (user && user.role !== 'leader' && user.university) {
+                    items = items.filter(function(item) { return item.university === user.university; });
+                }
+                renderSharesList(container, items, !!(user && user.role === 'leader'), loadCommunity);
+            } catch (e) {
+                container.innerHTML = '<div class="empty-data-msg">' + escapeHtml(e.message || 'تعذر تحميل المصادر') + '</div>';
+            }
+        }
+        document.addEventListener('DOMContentLoaded', loadCommunity);
+    </script>
+</body>
+</html>

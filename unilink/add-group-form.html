@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <title>UniLink - نموذج إضافة مجموعة</title>
+</head>
+<body>
+    <header>
+        <div><a href="index.html" class="arrow-back" title="رجوع">&gt;</a></div>
+        <nav><ul>
+                <li><a href="index.html">الرئيسية</a></li>
+                <li><a href="login.html">تسجيل الدخول</a></li>
+            </ul></nav>
+        <div><img src="images/unilink-logo.png" class="site-logo" alt="UniLink"></div>
+    </header>
+
+    <main>
+        <section class="auth-section">
+            <h2>بيانات المجموعة الدراسية</h2>
+            <form id="group-form" onsubmit="saveNewGroup(event)">
+                <div>
+                    <label for="university">الجامعة</label>
+                    <select id="university" required>
+                        <option value="جامعة الأمير سطام بن عبدالعزيز">جامعة الأمير سطام بن عبدالعزيز</option>
+                        <option value="جامعة الملك سعود">جامعة الملك سعود</option>
+                        <option value="جامعة الأميرة نورة بنت عبدالرحمن">جامعة الأميرة نورة بنت عبدالرحمن</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="college">الكلية</label>
+                    <select id="college" required>
+                        <option value="كلية الهندسة وعلوم الحاسب">كلية الهندسة وعلوم الحاسب</option>
+                        <option value="كلية علوم الحاسب والمعلومات">كلية علوم الحاسب والمعلومات</option>
+                        <option value="كلية العلوم">كلية العلوم</option>
+                        <option value="كلية إدارة الأعمال">كلية إدارة الأعمال</option>
+                        <option value="كلية الطب">كلية الطب</option>
+                        <option value="كلية الصيدلة">كلية الصيدلة</option>
+                        <option value="كلية التربية">كلية التربية</option>
+                        <option value="كلية التصاميم والفنون">كلية التصاميم والفنون</option>
+                        <option value="كلية الآداب والعلوم الإنسانية">كلية الآداب والعلوم الإنسانية</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="level">المستوى الدراسي</label>
+                    <select id="level">
+                        <option value="1">المستوى 1</option>
+                        <option value="2">المستوى 2</option>
+                        <option value="3">المستوى 3</option>
+                        <option value="4">المستوى 4</option>
+                        <option value="5">المستوى 5</option>
+                        <option value="6">المستوى 6</option>
+                        <option value="7">المستوى 7</option>
+                        <option value="8">المستوى 8</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="group_name">اسم المجموعة</label>
+                    <input type="text" id="group_name" placeholder="مثال: أساسيات الكيمياء" required>
+                </div>
+                <div>
+                    <label for="course_code">رمز المقرر</label>
+                    <input type="text" id="course_code" placeholder="مثال: CHEM 101" required>
+                </div>
+                <div>
+                    <label for="leader_name">اسم المشرف</label>
+                    <input type="text" id="leader_name" placeholder="اسم المشرف أو المنسق" required>
+                </div>
+                <div>
+                    <label for="meeting_time">موعد اللقاء (اختياري)</label>
+                    <input type="text" id="meeting_time" placeholder="مثال: الأحد 6:00 مساءً">
+                </div>
+                <div class="field-group">
+                    <label for="invite_link">رابط دعوة المجموعة (واتساب أو تليجرام)</label>
+                    <input type="url" id="invite_link" class="form-input" placeholder="https://chat.whatsapp.com/..." required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-submit" disabled>حفظ المجموعة</button>
+                    <a href="my-groups.html" class="btn-back">المجموعات</a>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        var qp = new URLSearchParams(location.search);
+        var editingId = Number(qp.get('id')) || 0;
+        var fields = ['university','college','level','group_name','course_code','leader_name','meeting_time','invite_link'];
+        var form = document.getElementById('group-form');
+        var submit = form.querySelector('button[type="submit"]');
+        function setField(name, value) {
+            var field = document.getElementById(name);
+            if (field.tagName === 'SELECT' && value && !Array.from(field.options).some(function(o){return o.value === value;})) {
+                var opt = document.createElement('option'); opt.value = value; opt.textContent = value; field.appendChild(opt);
+            }
+            if (value != null && value !== '') field.value = value;
+        }
+        async function initForm() {
+            try {
+                var user = await sessionUser();
+                if (!user) { loginForPage(); return; }
+                if (editingId) {
+                    var result = await groupAPI('edit_data', {id:editingId});
+                    fields.forEach(function(f){ setField(f,result.group[f]); });
+                    document.querySelector('main h2').textContent = 'تعديل بيانات المجموعة';
+                } else {
+                    setField('university', qp.get('uni') || user.university);
+                    setField('college', qp.get('college'));
+                }
+                if (user.role !== 'leader' && user.university) {
+                    setField('university', user.university);
+                    document.getElementById('university').value = user.university;
+                    document.getElementById('university').disabled = true;
+                }
+                submit.disabled = false;
+            } catch (error) { alert(error.message); }
+        }
+        async function saveNewGroup(e) {
+            e.preventDefault();
+            var data = {id:editingId};
+            fields.forEach(function(f){ data[f] = document.getElementById(f).value.trim(); });
+            submit.disabled = true;
+            try {
+                await groupAPI(editingId ? 'edit' : 'add', data);
+                location.href = 'my-groups.html';
+            } catch (error) { alert(error.message); submit.disabled = false; }
+        }
+        initForm();
+    </script>
+</body>
+</html>

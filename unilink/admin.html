@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css"><title>UniLink - لوحة التحكم</title>
+<style>
+.admin-panel-box { margin: 20px 0; }
+.admin-panel-box table { min-width: 680px; width: 100%; }
+.admin-panel-box td { overflow-wrap: anywhere; }
+.admin-panel-box .btn-back,.admin-panel-box .btn-delete-red { margin: 4px; padding: 6px 12px; }
+#edit-box { position: fixed; inset: 0; background: #0006; z-index: 1000; align-items: center; justify-content: center; padding: 16px; }
+#edit-box:not([hidden]) { display: flex; }
+#edit-box form { background: white; max-width: 520px; width: 100%; max-height: 90vh; overflow: auto; border-radius: 14px; padding: 24px; }
+#edit-box label { display: block; margin: 10px 0; }
+#edit-box input,#edit-box textarea,#edit-box select { width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+<div><a href="my-groups.html" class="arrow-back" title="رجوع">&gt;</a></div>
+<nav><ul>
+                <li><a href="index.html">الرئيسية</a></li>
+                <li><a href="login.html">تسجيل الدخول</a></li>
+            </ul></nav>
+<div><img src="images/unilink-logo.png" class="site-logo" alt="UniLink"></div>
+</header>
+<main><section>
+<h2>لوحة تحكم المشرف</h2><p id="status" role="status">جاري التحقق من الصلاحيات...</p>
+<div id="dashboard" hidden>
+<div class="admin-panel-box"><h3>إدارة الطلاب</h3><div style="overflow-x:auto"><table class="admin-table" id="students"></table></div></div>
+<div class="admin-panel-box"><h3>إدارة المجموعات</h3><a class="btn-main" href="add-group-form.html">إضافة مجموعة</a><div style="overflow-x:auto"><table class="admin-table" id="groups"></table></div></div>
+<div class="admin-panel-box"><h3>إدارة المصادر</h3><a class="btn-main" href="add-share-form.html">إضافة مصدر</a><div style="overflow-x:auto"><table class="admin-table" id="shares"></table></div></div>
+</div>
+</section></main>
+<div id="edit-box" hidden><form id="edit-form"><h3 id="edit-title">تعديل</h3><div id="edit-fields"></div><button type="submit" class="btn-submit">حفظ</button> <button type="button" class="btn-back" id="cancel-edit">إلغاء</button></form></div>
+<script src="app.js"></script><script src="admin.js"></script>
+</body></html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <title>UniLink - ملفات المادة</title>
+</head>
+<body>
+    <header>
+        <img src="images/unilink-logo.png" class="site-logo" alt="UniLink">
+        <nav><ul>
+            <li><a href="index.html">الرئيسية</a></li>
+            <li><a href="universities.html">الجامعات</a></li>
+            <li><a href="add-group-form.html">أضف مجموعة</a></li>
+            <li><a href="my-groups.html" class="active">المجموعات</a></li>
+            <li><a href="community.html">المجتمع</a></li>
+        </ul></nav>
+    </header>
+
+    <main>
+        <section>
+            <h2 id="files-title">ملفات المادة</h2>
+            <p id="files-subtitle">الكتب والمراجع الدراسية المتاحة للتصفح والتحميل</p>
+            <div><label for="group-select">المادة / المقرر</label><select id="group-select"></select></div>
+            <div class="action-box"><a id="add-share-link" href="add-share-form.html" class="btn-main">إضافة مصدر للمادة</a></div>
+            <h3>كتاب المادة</h3>
+            <div id="subject-book-grid" class="cards-grid"></div>
+            <h3>المصادر المشتركة للمادة</h3>
+            <div id="group-files-grid" class="cards-grid"></div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+    <script src="resources.js"></script>
+    <script>
+        var grid = document.getElementById('group-files-grid');
+        var bookGrid = document.getElementById('subject-book-grid');
+        var select = document.getElementById('group-select');
+        var params = new URLSearchParams(location.search);
+        var currentGroup = null, groups = [];
+
+        async function loadGroups() {
+            var data = await groupAPI('list', {});
+            groups = data.groups || [];
+            select.innerHTML = '';
+            groups.forEach(function(g) {
+                select.add(new Option(g.course_code + ' — ' + g.group_name + ' (' + g.university + ')', g.id));
+            });
+            var initial = groups.find(function(g) { return String(g.id) === String(params.get('id')); }) || groups[0] || null;
+            if (initial) { select.value = initial.id; await selectGroup(initial); }
+            else {
+                var title = params.get('title') || params.get('code') || 'المادة';
+                var code = params.get('code') || title;
+                var uni = params.get('uni') || '';
+                await selectGroup({ id: params.get('id') || '', group_name: title, course_code: code, university: uni });
+            }
+        }
+
+        async function selectGroup(g) {
+            currentGroup = g;
+            document.getElementById('files-title').textContent = 'ملفات المادة: ' + (g.course_code || g.group_name);
+            document.getElementById('add-share-link').href = 'add-share-form.html?' + new URLSearchParams({ course_code: g.course_code, university: g.university });
+            renderGroupSubjectBook(bookGrid, g.group_name, g.course_code);
+            var user = getCurrentUser();
+            try {
+                var result = await shareAPI('list', { university: g.university, course_code: g.course_code });
+                renderSharesList(grid, result.shares, !!(user && user.role === 'leader'), function() { selectGroup(currentGroup); });
+            } catch (e) { grid.innerHTML = '<div class="empty-data-msg">' + escapeHtml(e.message) + '</div>'; }
+        }
+
+        select.addEventListener('change', function() {
+            var chosen = groups.find(function(g) { return String(g.id) === String(select.value); });
+            if (chosen) selectGroup(chosen);
+        });
+        document.addEventListener('DOMContentLoaded', loadGroups);
+    </script>
+</body>
+</html>
