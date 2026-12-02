@@ -15,11 +15,12 @@
 
     <main>
         <section id="community-page-section" class="page-section">
-            <h2>مجتمع الجامعة</h2>
-            <p>تواصل مع زملائك وأعضاء هيئة التدريس وشارك الملفات المفيدة</p>
-
-            <div id="guest-community-notice" class="notice-msg" style="display:none; margin-top:16px;">
-                قم بتسجيل دخول اولا حتى تتابع اخر تحديثات المجتمع
+            <div class="page-header-row" style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:16px;">
+                <div>
+                    <h2>مجتمع الجامعة</h2>
+                    <p>تواصل مع زملائك وأعضاء هيئة التدريس وشارك الملفات المفيدة</p>
+                </div>
+                <a id="follow-community-btn" href="login.html?next=community.html" class="btn-main" style="display:none;">متابعة المجتمع</a>
             </div>
 
             <div id="leader-comm-uni-box" class="filter-bar" style="display:none; margin-bottom:16px;">
@@ -57,7 +58,7 @@
     <script src="app.js"></script>
     <script>
         var commSection = document.getElementById('community-page-section');
-        var guestNotice = document.getElementById('guest-community-notice');
+        var followCommBtn = document.getElementById('follow-community-btn');
         var chatForm = document.getElementById('community-chat-form');
         var msgInput = document.getElementById('chat-message-input');
         var fileInput = document.getElementById('chat-file-input');
@@ -82,7 +83,7 @@
             try { user = await sessionUser(); } catch (e) { user = getCurrentUser(); }
 
             if (!user) {
-                guestNotice.style.display = 'block';
+                if (followCommBtn) followCommBtn.style.display = 'inline-flex';
                 leaderUniBox.style.display = 'none';
                 box.style.display = 'none';
                 box.innerHTML = '';
@@ -90,7 +91,7 @@
                 return;
             }
 
-            guestNotice.style.display = 'none';
+            if (followCommBtn) followCommBtn.style.display = 'none';
             box.style.display = 'block';
             chatForm.style.display = 'block';
 
@@ -107,12 +108,6 @@
                 }
             }
 
-            try {
-                var url = 'community.php' + (targetUni ? ('?university=' + encodeURIComponent(targetUni)) : '');
-                var r = await fetch(url, { cache: 'no-store' });
-                var d = await r.json();
-                var msgs = (d && d.ok && d.messages) ? d.messages : [];
-
             var defaultCommMessages = [
                 { sender_name: 'د. خالد المنصور', sender_role: 'doctor', university: 'جامعة الأمير سطام بن عبدالعزيز', message_text: 'أهلاً بكم في نقاش المجتمع، يمكنكم طرح استفساراتكم حول المقررات ومشاركة الملفات المفيدة.' },
                 { sender_name: 'فاطمة محمد', sender_role: 'student', university: 'جامعة الأمير سطام بن عبدالعزيز', message_text: 'شكراً دكتور، هل يوجد نموذج اختبار إضافي لمقرر هندسة البرمجيات؟' },
@@ -127,6 +122,12 @@
             var fallbackFiltered = targetUni
                 ? defaultCommMessages.filter(function(m) { return m.university === targetUni; })
                 : defaultCommMessages;
+
+            try {
+                var url = 'community.php' + (targetUni ? ('?university=' + encodeURIComponent(targetUni)) : '');
+                var r = await fetch(url, { cache: 'no-store' });
+                var d = await r.json();
+                var msgs = (d && d.ok && d.messages) ? d.messages : [];
 
                 if (!msgs.length) {
                     msgs = fallbackFiltered;
@@ -179,7 +180,7 @@
             var user = null;
             try { user = await sessionUser(); } catch (err) { user = getCurrentUser(); }
             if (!user) {
-                loginForPage();
+                location.href = 'login.html?next=community.html';
                 return;
             }
             var textVal = (msgInput.value || '').trim();

@@ -13,7 +13,10 @@
         </ul></nav>
     </header>
 
-    <main>
+    <div style="display:flex; justify-content:flex-start; align-items:center; padding:14px 24px 0;">
+    <a id="login-back-btn" href="index.html" aria-label="رجوع" style="display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; background:#ffffff; border:1px solid #cbd5e1; color:#0f766e; text-decoration:none; font-size:20px; font-weight:bold; box-shadow:0 2px 6px rgba(15,23,42,0.05);">&lt;</a>
+</div>
+<main>
         <section class="auth-section">
             <h2>تسجيل الدخول</h2>
             <h3>مرحباً بعودتك</h3>
@@ -51,6 +54,27 @@
     </main>
 
     <script src="app.js"></script>
+
+    <script>
+        (function() {
+            var backBtn = document.getElementById('login-back-btn');
+            if (!backBtn) return;
+            var nextVal = new URLSearchParams(location.search).get('next') || '';
+            var allowed = ['group-details.html', 'verify-email.html', 'add-group-form.html', 'my-groups.html', 'add-share-form.html', 'announcements.html', 'community.html', 'admin.html', 'index.html', 'universities.html', 'university-groups.html', 'group-files.html'];
+            var cleanNext = nextVal.split('?')[0];
+            if (nextVal && allowed.includes(cleanNext)) {
+                backBtn.setAttribute('href', nextVal);
+            } else if (document.referrer && document.referrer.indexOf('login.html') === -1 && document.referrer.indexOf('register.html') === -1 && document.referrer.indexOf('forgot-password.html') === -1) {
+                backBtn.addEventListener('click', function(e) {
+                    if (window.history.length > 1) {
+                        e.preventDefault();
+                        window.history.back();
+                    }
+                });
+            }
+        })();
+    </script>
+
     <script>
         async function loginUser(e) {
             e.preventDefault();

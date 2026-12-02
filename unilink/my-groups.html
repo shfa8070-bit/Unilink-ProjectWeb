@@ -15,8 +15,14 @@
 
     <main>
         <section id="my-groups-section" class="page-section">
-            <div id="guest-groups-notice" class="notice-msg" style="display:none;">
-                قم بتسجيل دخول اولا حتى تتابع مجموعاتك الخاصه
+            <div id="guest-groups-box" style="display:none;">
+                <div class="page-header-row" style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+                    <div>
+                        <h2>مجموعاتي</h2>
+                        <p>سجّل الدخول إلى حسابك لمتابعة مجموعاتك الدراسية</p>
+                    </div>
+                    <a href="login.html?next=my-groups.html" class="btn-main">مجموعاتي</a>
+                </div>
             </div>
             <div id="user-welcome" style="display:none;"></div>
             <div id="leader-uni-filter-box" class="filter-bar" style="display:none;">
@@ -35,7 +41,7 @@
     <script src="app.js"></script>
     <script>
         var sectionEl = document.getElementById('my-groups-section');
-        var guestNotice = document.getElementById('guest-groups-notice');
+        var guestBox = document.getElementById('guest-groups-box');
         var list = document.getElementById('groups-list');
         var welcome = document.getElementById('user-welcome');
         var leaderFilterBox = document.getElementById('leader-uni-filter-box');
@@ -94,14 +100,14 @@
             currentUserObj = user;
             sectionEl.style.display = 'block';
             if (!user) {
-                guestNotice.style.display = 'block';
+                if (guestBox) guestBox.style.display = 'block';
                 welcome.style.display = 'none';
                 leaderFilterBox.style.display = 'none';
                 list.style.display = 'none';
                 list.innerHTML = '';
                 return;
             }
-            guestNotice.style.display = 'none';
+            if (guestBox) guestBox.style.display = 'none';
             welcome.style.display = 'block';
             list.style.display = 'grid';
 

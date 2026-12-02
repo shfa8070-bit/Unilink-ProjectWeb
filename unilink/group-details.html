@@ -66,7 +66,7 @@
 
         document.addEventListener('DOMContentLoaded', async function() {
             if (!id) {
-                joinResult.textContent = 'معرف المجموعة غير موجود';
+                
                 confirmEmailBtn.disabled = true;
                 return;
             }
@@ -82,7 +82,14 @@
                 var dom = (rule && rule.domain) ? rule.domain : 'edu.sa';
                 emailInput.placeholder = sampleNum + '@' + dom;
             } catch (error) {
-                if (error && error.message && error.message.indexOf('استجابة الخادم') === -1) { joinResult.textContent = error.message; }
+                if (typeof safeParseGroupsResponse === 'function') {
+                    var fbList = safeParseGroupsResponse('', '').groups || [];
+                    var found = fbList.find(function(item) { return String(item.id) === String(id); });
+                    if (found) {
+                        currentGroupData = found;
+                        renderGroup(found);
+                    }
+                }
             }
         });
 

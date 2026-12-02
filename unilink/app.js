@@ -105,7 +105,7 @@ document.addEventListener('click', function(e) {
     if (!link) return;
     var href = link.getAttribute('href') || '';
     var targetPage = href.split('?')[0];
-    var loginRequiredPages = ['add-group-form.html', 'add-share-form.html', 'group-files.html'];
+    var loginRequiredPages = ['add-share-form.html', 'group-files.html'];
     if (loginRequiredPages.indexOf(targetPage) !== -1 && !getCurrentUser()) {
         e.preventDefault();
         window.location.href = 'login.html?next=' + encodeURIComponent(href);
@@ -141,7 +141,7 @@ async function groupAPI(action, data) {
     } catch (e) {
         out = { ok: false, error: '' };
     }
-    if (!res.ok || !out.ok) { var err = new Error(out.error || 'تعذر تنفيذ الطلب'); err.status = res.status; throw err; }
+    if (!res.ok || !out.ok) { var err = new Error(out.error || ''); err.status = res.status; throw err; }
     return out;
 }
 async function sessionUser() {
@@ -156,4 +156,44 @@ function loginForPage() {
 }
 function groupFilesUrl(g) {
     return 'group-files.html?' + new URLSearchParams({ id: g.id, title: g.group_name, code: g.course_code, uni: g.university });
+}
+
+
+function toggleGuestLogin(targetId) {
+    var el = document.getElementById(targetId);
+    if (!el) return;
+    el.style.display = (el.style.display === 'none' || !el.style.display) ? 'block' : 'none';
+}
+async function inlinePageLogin(e, roleId, emailId, passId, onSuccess) {
+    e.preventDefault();
+    var role = document.getElementById(roleId).value;
+    var email = document.getElementById(emailId).value.trim();
+    var password = document.getElementById(passId).value;
+    try {
+        var response = await fetch('auth.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'login', role: role, email: email, password: password })
+        });
+        var rawText = await response.text();
+        var result;
+        try { result = JSON.parse(rawText); } catch (parseErr) {
+            alert('حدث خطأ في الاتصال بالسيرفر');
+            return;
+        }
+        if (!result.ok) {
+            alert(result.error || 'تعذر تسجيل الدخول');
+            return;
+        }
+        var u = result.user;
+        setCurrentUser({
+            id: u.id, name: u.student_name, university: u.university,
+            major: u.major, email: u.email, role: u.role,
+            verified: u.verified, isAllUniversities: u.role === 'leader'
+        });
+        applyNavVisibility(getCurrentUser());
+        if (typeof onSuccess === 'function') onSuccess();
+    } catch (err) {
+        alert('حدث خطأ في الاتصال بالسيرفر');
+    }
 }

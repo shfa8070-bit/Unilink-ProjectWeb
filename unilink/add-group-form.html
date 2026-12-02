@@ -14,7 +14,17 @@
     </header>
 
     <main>
-        <section class="auth-section">
+        
+        <section id="guest-add-group-section" class="page-section" style="display:block;">
+            <div class="page-header-row" style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+                <div>
+                    <h2>إضافة مجموعة</h2>
+                    <p>سجّل الدخول إلى حسابك لإضافة مجموعة دراسية جديدة</p>
+                </div>
+                <a href="login.html?next=add-group-form.html" class="btn-main" style="background:#0f766e; color:#ffffff;">أضف مجموعة</a>
+            </div>
+        </section>
+        <section id="auth-add-group-section" class="auth-section" style="display:none;">
             <h2>بيانات المجموعة الدراسية</h2>
             <form id="group-form" onsubmit="saveNewGroup(event)">
                 <div>
@@ -127,7 +137,6 @@
             try {
                 var user = await sessionUser();
                 if (!user) {
-                    loginForPage();
                     return;
                 }
                 if (editingId) {
@@ -143,7 +152,7 @@
                     document.getElementById('university').disabled = true;
                 }
             } catch (error) {
-                if (!getCurrentUser()) loginForPage();
+                
             }
         }
 
@@ -174,6 +183,20 @@
         }
 
         initForm();
-    </script>
+    
+        document.addEventListener('DOMContentLoaded', async function() {
+            var u = null;
+            try { u = await sessionUser(); } catch (e) { u = getCurrentUser(); }
+            var authSec = document.getElementById('auth-add-group-section');
+            var guestSec = document.getElementById('guest-add-group-section');
+            if (!u) {
+                if (authSec) authSec.style.display = 'none';
+                if (guestSec) guestSec.style.display = 'block';
+            } else {
+                if (authSec) authSec.style.display = 'block';
+                if (guestSec) guestSec.style.display = 'none';
+            }
+        });
+</script>
 </body>
 </html>
