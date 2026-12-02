@@ -76,6 +76,9 @@ function applyNavVisibility(user) {
         { href: 'announcements.html', label: 'الإعلان', matchPage: 'announcements.html' },
         { href: 'community.html', label: 'المجتمع', matchPage: 'community.html' }
     ];
+    if (!user) {
+        pages.push({ href: 'login.html', label: 'تسجيل دخول', matchPage: 'login.html' });
+    }
     if (user && user.role === 'leader') {
         pages.push({ href: 'admin.html', label: 'لوحة التحكم', matchPage: 'admin.html' });
     }
