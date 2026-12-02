@@ -128,12 +128,15 @@ function handleUniversitySelect(uniTitle, isSupported) {
 document.addEventListener('click', function(e) {
     var link = e.target.closest('a[href]');
     if (!link) return;
+    if ((link.getAttribute('href') || '').indexOf('login.html') !== -1) {
+        try { sessionStorage.setItem('unilink_return_to', window.location.href); } catch (err) {}
+    }
     var href = link.getAttribute('href') || '';
     var targetPage = href.split('?')[0];
     var loginRequiredPages = ['add-share-form.html', 'group-files.html'];
     if (loginRequiredPages.indexOf(targetPage) !== -1 && !getCurrentUser()) {
         e.preventDefault();
-        window.location.href = 'login.html?next=' + encodeURIComponent(href);
+        try { sessionStorage.setItem('unilink_return_to', window.location.href); } catch (err) {} window.location.href = 'login.html?next=' + encodeURIComponent(href);
     }
 });
 document.addEventListener('DOMContentLoaded', function() {
@@ -177,7 +180,7 @@ async function sessionUser() {
     return out.user;
 }
 function loginForPage() {
-    window.location.href = 'login.html?next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search);
+    try { sessionStorage.setItem('unilink_return_to', window.location.href); } catch (err) {} window.location.href = 'login.html?next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search);
 }
 function groupFilesUrl(g) {
     return 'group-files.html?' + new URLSearchParams({ id: g.id, title: g.group_name, code: g.course_code, uni: g.university });

@@ -14,7 +14,7 @@
     </header>
 
     <div style="display:flex; justify-content:flex-start; align-items:center; padding:14px 24px 0;">
-    <a id="login-back-btn" href="index.html" aria-label="رجوع" style="display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; background:#ffffff; border:1px solid #cbd5e1; color:#0f766e; text-decoration:none; font-size:20px; font-weight:bold; box-shadow:0 2px 6px rgba(15,23,42,0.05);">&lt;</a>
+    <a id="login-back-btn" href="index.html" aria-label="رجوع" onclick="return handleLoginBack(event);" style="display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; background:#ffffff; border:1px solid #cbd5e1; color:#0f766e; text-decoration:none; font-size:20px; font-weight:bold; box-shadow:0 2px 6px rgba(15,23,42,0.05);">&lt;</a>
 </div>
 <main>
         <section class="auth-section">
@@ -118,5 +118,49 @@
             }
         }
     </script>
+
+    <script>
+        function getLoginReturnTarget() {
+            var nextVal = new URLSearchParams(location.search).get('next') || '';
+            var cleanNext = nextVal.split('?')[0];
+            var blocked = ['login.html', 'register.html', 'forgot-password.html', ''];
+            if (nextVal && blocked.indexOf(cleanNext) === -1) {
+                return nextVal;
+            }
+            try {
+                var saved = sessionStorage.getItem('unilink_return_to') || '';
+                if (saved && saved.indexOf('login.html') === -1 && saved.indexOf('register.html') === -1 && saved.indexOf('forgot-password.html') === -1) {
+                    return saved;
+                }
+            } catch (e) {}
+            if (document.referrer && document.referrer.indexOf('login.html') === -1 && document.referrer.indexOf('register.html') === -1 && document.referrer.indexOf('forgot-password.html') === -1) {
+                return document.referrer;
+            }
+            return 'index.html';
+        }
+
+        function handleLoginBack(e) {
+            var target = getLoginReturnTarget();
+            if (e) e.preventDefault();
+            if (target && target !== 'index.html') {
+                window.location.href = target;
+                return false;
+            }
+            if (window.history.length > 1 && document.referrer && document.referrer.indexOf('login.html') === -1) {
+                window.history.back();
+                return false;
+            }
+            window.location.href = 'index.html';
+            return false;
+        }
+
+        (function() {
+            var btn = document.getElementById('login-back-btn');
+            if (btn) {
+                btn.setAttribute('href', getLoginReturnTarget());
+            }
+        })();
+    </script>
+
 </body>
 </html>
