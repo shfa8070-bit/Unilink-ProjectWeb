@@ -92,7 +92,11 @@
             }
         };
 
-        var currentUni = universitiesData[uni] || universitiesData.sattam;
+        var currentUni = universitiesData[uni] || {
+            title: decodeURIComponent(uni),
+            desc: 'اكتشف وانضم إلى مجموعات طلاب ' + decodeURIComponent(uni) + ' وتواصل مع زملاءك',
+            colleges: ['كلية الهندسة وعلوم الحاسب', 'كلية إدارة الأعمال', 'كلية العلوم', 'كلية الطب']
+        };
         document.getElementById('uni-title').textContent = currentUni.title;
         document.getElementById('uni-desc').textContent = currentUni.desc;
 

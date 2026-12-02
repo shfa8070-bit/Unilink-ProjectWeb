@@ -44,26 +44,48 @@ function setCurrentUser(u) {
     if (!u) localStorage.removeItem('unilink_current_user');
     else localStorage.setItem('unilink_current_user', JSON.stringify(u));
 }
+
+function getUniversityGroupsPageHref(user) {
+    if (!user) return 'universities.html';
+    var uniText = String(user.university || '').trim();
+    if (!uniText || uniText === 'كل الجامعات') return 'universities.html';
+    var lower = uniText.toLowerCase();
+    if (uniText.indexOf('سطام') !== -1 || lower.indexOf('psau') !== -1 || lower.indexOf('sattam') !== -1) {
+        return 'university-groups.html?uni=sattam';
+    }
+    if (uniText.indexOf('نورة') !== -1 || uniText.indexOf('نوره') !== -1 || lower.indexOf('pnu') !== -1 || lower.indexOf('nourah') !== -1) {
+        return 'university-groups.html?uni=nourah';
+    }
+    if (uniText.indexOf('الملك سعود') !== -1 || uniText.indexOf('سعود') !== -1 || lower.indexOf('ksu') !== -1 || lower.indexOf('saud') !== -1) {
+        return 'university-groups.html?uni=saud';
+    }
+    return 'university-groups.html?uni=' + encodeURIComponent(uniText);
+}
+
 function applyNavVisibility(user) {
     var navList = document.querySelector('header nav ul');
     if (!navList) return;
+    var uniNavItem = (user && (user.role === 'student' || user.role === 'doctor') && user.university && user.university !== 'كل الجامعات')
+        ? { href: getUniversityGroupsPageHref(user), label: 'مجموعات الجامعة', matchPage: 'university-groups.html' }
+        : { href: 'universities.html', label: 'الجامعات', matchPage: 'universities.html' };
     var pages = [
-        { href: 'index.html', label: 'الرئيسية' },
-        { href: 'universities.html', label: 'الجامعات' },
-        { href: 'add-group-form.html', label: 'أضف مجموعة' },
-        { href: 'my-groups.html', label: 'مجموعاتي' },
-        { href: 'announcements.html', label: 'الإعلان' },
-        { href: 'community.html', label: 'المجتمع' }
+        { href: 'index.html', label: 'الرئيسية', matchPage: 'index.html' },
+        uniNavItem,
+        { href: 'add-group-form.html', label: 'أضف مجموعة', matchPage: 'add-group-form.html' },
+        { href: 'my-groups.html', label: 'مجموعاتي', matchPage: 'my-groups.html' },
+        { href: 'announcements.html', label: 'الإعلان', matchPage: 'announcements.html' },
+        { href: 'community.html', label: 'المجتمع', matchPage: 'community.html' }
     ];
     if (user && user.role === 'leader') {
-        pages.push({ href: 'admin.html', label: 'لوحة التحكم' });
+        pages.push({ href: 'admin.html', label: 'لوحة التحكم', matchPage: 'admin.html' });
     }
     var currentPage = window.location.pathname.split('/').pop() || 'index.html';
     var rolePrefix = user ? '<li><span class="badge">' + escapeHtml(roleLabel(user.role)) + '</span></li>' : '';
     var authSuffix = user ? '<li><a href="#" id="logout-link">تسجيل الخروج</a></li>' : '';
 
     navList.innerHTML = rolePrefix + pages.map(function(p) {
-        var extraClass = (p.href === 'announcements.html') ? ' class="nav-cta' + (p.href === currentPage ? ' active' : '') + '"' : (p.href === currentPage ? ' class="active"' : '');
+        var isActive = (p.matchPage === currentPage) || (p.href.split('?')[0] === currentPage);
+        var extraClass = (p.href === 'announcements.html') ? ' class="nav-cta' + (isActive ? ' active' : '') + '"' : (isActive ? ' class="active"' : '');
         return '<li><a href="' + p.href + '"' + extraClass + '>' + p.label + '</a></li>';
     }).join('') + authSuffix;
 

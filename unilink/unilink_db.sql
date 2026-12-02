@@ -36,9 +36,9 @@ INSERT INTO `users` (`id`, `student_name`, `university`, `major`, `email`, `pass
 (2, 'جنان', '', 'مشرف', 'leader@unilink.edu', '$2b$12$micDFFxDErbzZ5Q2Fbz0Q.9qdUUqkffD/UniUxJhHQJugU7/EyfRm', 1, NULL, 'leader', '2026-12-01 09:05:00'),
 (5, 'نورة محمد', 'جامعة الأميرة نورة بنت عبدالرحمن', 'محاسبة', 'noura.m@pnu.edu.sa', '$2b$12$micDFFxDErbzZ5Q2Fbz0Q.9qdUUqkffD/UniUxJhHQJugU7/EyfRm', 1, NULL, 'student', '2026-12-01 09:10:00'),
 (7, 'حنين سعد', 'جامعة الملك سعود', 'طب وجراحة', 'haneen.s@ksu.edu.sa', '$2b$12$micDFFxDErbzZ5Q2Fbz0Q.9qdUUqkffD/UniUxJhHQJugU7/EyfRm', 1, NULL, 'student', '2026-12-01 09:15:00'),
-(10, 'د. خالد المنصور', 'جامعة الأمير سطام بن عبدالعزيز', 'هندسة الحاسب والبرمجيات', 'k.almansour@psau.edu.sa', '$2b$12$micDFFxDErbzZ5Q2Fbz0Q.9qdUUqkffD/UniUxJhHQJugU7/EyfRm', 1, NULL, 'doctor', '2026-12-01 09:20:00'),
-(11, 'د. سارة العتيبي', 'جامعة الملك سعود', 'العلوم الطبية والحيوية', 's.alotaibi@ksu.edu.sa', '$2b$12$micDFFxDErbzZ5Q2Fbz0Q.9qdUUqkffD/UniUxJhHQJugU7/EyfRm', 1, NULL, 'doctor', '2026-12-01 09:25:00'),
-(12, 'د. فهد الدوسري', 'جامعة الأميرة نورة بنت عبدالرحمن', 'المحاسبة والعلوم المالية', 'f.aldosari@pnu.edu.sa', '$2b$12$micDFFxDErbzZ5Q2Fbz0Q.9qdUUqkffD/UniUxJhHQJugU7/EyfRm', 1, NULL, 'doctor', '2026-12-01 09:30:00');
+(10, 'د. خالد المنصور', 'جامعة الأمير سطام بن عبدالعزيز', 'هندسة الحاسب والبرمجيات', 'khaled.almansour@psau.edu.sa', '$2b$12$micDFFxDErbzZ5Q2Fbz0Q.9qdUUqkffD/UniUxJhHQJugU7/EyfRm', 1, NULL, 'doctor', '2026-12-01 09:20:00'),
+(11, 'د. سارة العتيبي', 'جامعة الملك سعود', 'العلوم الطبية والحيوية', 'sarah.alotaibi@ksu.edu.sa', '$2b$12$micDFFxDErbzZ5Q2Fbz0Q.9qdUUqkffD/UniUxJhHQJugU7/EyfRm', 1, NULL, 'doctor', '2026-12-01 09:25:00'),
+(12, 'د. فهد الدوسري', 'جامعة الأميرة نورة بنت عبدالرحمن', 'المحاسبة والعلوم المالية', 'fahad.aldosari@pnu.edu.sa', '$2b$12$micDFFxDErbzZ5Q2Fbz0Q.9qdUUqkffD/UniUxJhHQJugU7/EyfRm', 1, NULL, 'doctor', '2026-12-01 09:30:00');
 
 CREATE TABLE `groups_table` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -130,15 +130,15 @@ CREATE TABLE `announcement_email_logs` (
 
 INSERT INTO `announcement_email_logs` (`id`, `announcement_id`, `recipient_email`, `university`, `delivery_status`, `sent_at`) VALUES
 (1, 1, 'fatimah.m@psau.edu.sa', 'جامعة الأمير سطام بن عبدالعزيز', 'sent_or_queued', '2026-12-01 08:01:00'),
-(2, 1, 'k.almansour@psau.edu.sa', 'جامعة الأمير سطام بن عبدالعزيز', 'sent_or_queued', '2026-12-01 08:01:00'),
+(2, 1, 'khaled.almansour@psau.edu.sa', 'جامعة الأمير سطام بن عبدالعزيز', 'sent_or_queued', '2026-12-01 08:01:00'),
 (3, 1, 'm.alsubaie@psau.edu.sa', 'جامعة الأمير سطام بن عبدالعزيز', 'sent_or_queued', '2026-12-01 08:01:00'),
 (4, 1, 'a.alqahtani@psau.edu.sa', 'جامعة الأمير سطام بن عبدالعزيز', 'sent_or_queued', '2026-12-01 08:01:00'),
 (5, 1, 'haneen.s@ksu.edu.sa', 'جامعة الملك سعود', 'sent_or_queued', '2026-12-01 08:01:00'),
-(6, 1, 's.alotaibi@ksu.edu.sa', 'جامعة الملك سعود', 'sent_or_queued', '2026-12-01 08:01:00'),
+(6, 1, 'sarah.alotaibi@ksu.edu.sa', 'جامعة الملك سعود', 'sent_or_queued', '2026-12-01 08:01:00'),
 (7, 1, 'a.alharbi@ksu.edu.sa', 'جامعة الملك سعود', 'sent_or_queued', '2026-12-01 08:01:00'),
 (8, 1, 't.alshammari@ksu.edu.sa', 'جامعة الملك سعود', 'sent_or_queued', '2026-12-01 08:01:00'),
 (9, 1, 'noura.m@pnu.edu.sa', 'جامعة الأميرة نورة بنت عبدالرحمن', 'sent_or_queued', '2026-12-01 08:01:00'),
-(10, 1, 'f.aldosari@pnu.edu.sa', 'جامعة الأميرة نورة بنت عبدالرحمن', 'sent_or_queued', '2026-12-01 08:01:00'),
+(10, 1, 'fahad.aldosari@pnu.edu.sa', 'جامعة الأميرة نورة بنت عبدالرحمن', 'sent_or_queued', '2026-12-01 08:01:00'),
 (11, 1, 'r.alghamdi@pnu.edu.sa', 'جامعة الأميرة نورة بنت عبدالرحمن', 'sent_or_queued', '2026-12-01 08:01:00'),
 (12, 1, 'n.alzahrani@pnu.edu.sa', 'جامعة الأميرة نورة بنت عبدالرحمن', 'sent_or_queued', '2026-12-01 08:01:00');
 
