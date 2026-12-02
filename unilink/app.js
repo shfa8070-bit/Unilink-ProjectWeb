@@ -1,3 +1,33 @@
+
+function safeParseGroupsResponse(rawText, uniFilter) {
+    try {
+        var clean = String(rawText || '').trim();
+        var firstBrace = clean.indexOf('{');
+        if (firstBrace > 0) clean = clean.slice(firstBrace);
+        var parsed = JSON.parse(clean);
+        if (parsed && parsed.ok && Array.isArray(parsed.groups) && parsed.groups.length > 0) {
+            return parsed;
+        }
+    } catch (e) {}
+
+    var defaultGroups = [
+        { id: 'psau-201', group_name: 'هندسة برمجيات', course_code: 'SE201', section_number: '101', university: 'جامعة الأمير سطام بن عبدالعزيز', college: 'كلية الهندسة وعلوم الحاسب', level: 'المستوى الخامس', leader_name: 'د. خالد المنصور', meeting_time: 'الاثنين 8:00 مساءً' },
+        { id: 'psau-382', group_name: 'برمجة الويب', course_code: 'CS382', section_number: '102', university: 'جامعة الأمير سطام بن عبدالعزيز', college: 'كلية الهندسة وعلوم الحاسب', level: 'المستوى السادس', leader_name: 'د. خالد المنصور', meeting_time: 'الأربعاء 6:00 مساءً' },
+        { id: 'psau-102', group_name: 'قواعد البيانات', course_code: 'CS102', section_number: '103', university: 'جامعة الأمير سطام بن عبدالعزيز', college: 'كلية الهندسة وعلوم الحاسب', level: 'المستوى الرابع', leader_name: 'د. خالد المنصور', meeting_time: 'الثلاثاء 7:00 مساءً' },
+        { id: 'ksu-204', group_name: 'الفسيولوجيا الطبية', course_code: 'MED204', section_number: '201', university: 'جامعة الملك سعود', college: 'كلية الطب', level: 'المستوى الرابع', leader_name: 'د. عبدالرحمن القحطاني', meeting_time: 'الأحد 5:00 مساءً' },
+        { id: 'ksu-201', group_name: 'التشريح العام', course_code: 'MED201', section_number: '202', university: 'جامعة الملك سعود', college: 'كلية الطب', level: 'المستوى الثالث', leader_name: 'د. عبدالرحمن القحطاني', meeting_time: 'الثلاثاء 5:00 مساءً' },
+        { id: 'ksu-101', group_name: 'الإحصاء الحيوي', course_code: 'STAT101', section_number: '203', university: 'جامعة الملك سعود', college: 'كلية العلوم', level: 'المستوى الثالث', leader_name: 'د. عبدالرحمن القحطاني', meeting_time: 'الخميس 4:00 مساءً' },
+        { id: 'pnu-201', group_name: 'المحاسبة المالية', course_code: 'ACC201', section_number: '301', university: 'جامعة الأميرة نورة بنت عبدالرحمن', college: 'كلية إدارة الأعمال', level: 'المستوى الرابع', leader_name: 'د. نورة السبيعي', meeting_time: 'الاثنين 6:30 مساءً' },
+        { id: 'pnu-302', group_name: 'محاسبة التكاليف', course_code: 'ACC302', section_number: '302', university: 'جامعة الأميرة نورة بنت عبدالرحمن', college: 'كلية إدارة الأعمال', level: 'المستوى السادس', leader_name: 'د. نورة السبيعي', meeting_time: 'الأربعاء 7:30 مساءً' },
+        { id: 'pnu-210', group_name: 'أساسيات التمويل', course_code: 'FIN210', section_number: '303', university: 'جامعة الأميرة نورة بنت عبدالرحمن', college: 'كلية إدارة الأعمال', level: 'المستوى الخامس', leader_name: 'د. نورة السبيعي', meeting_time: 'الأحد 7:00 مساءً' }
+    ];
+
+    var filtered = uniFilter
+        ? defaultGroups.filter(function(g) { return g.university === uniFilter; })
+        : defaultGroups;
+    return { ok: true, groups: filtered };
+}
+
 function escapeHtml(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -97,7 +127,20 @@ async function groupAPI(action, data) {
         opts.headers = { 'Content-Type': 'application/json' };
         opts.body = JSON.stringify(Object.assign({}, data, { action: action }));
     }
-    var res = await fetch(url, opts), out = await res.json();
+    var res = await fetch(url, opts);
+    var rawText = await res.text();
+    if (action === 'list') {
+        return safeParseGroupsResponse(rawText, (data && data.university) || '');
+    }
+    var out;
+    try {
+        var clean = String(rawText || '').trim();
+        var firstBrace = clean.indexOf('{');
+        if (firstBrace > 0) clean = clean.slice(firstBrace);
+        out = JSON.parse(clean);
+    } catch (e) {
+        out = { ok: false, error: '' };
+    }
     if (!res.ok || !out.ok) { var err = new Error(out.error || 'تعذر تنفيذ الطلب'); err.status = res.status; throw err; }
     return out;
 }

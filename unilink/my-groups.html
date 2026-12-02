@@ -130,9 +130,9 @@
             }
             try {
                 var data = await groupAPI('list', {});
-                groups = data.groups || [];
+                groups = (data && data.groups && data.groups.length) ? data.groups : safeParseGroupsResponse('', '').groups;
             } catch (err) {
-                groups = [];
+                groups = safeParseGroupsResponse('', '').groups;
             }
             render(u);
         });

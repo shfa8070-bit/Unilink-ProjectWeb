@@ -2,12 +2,12 @@ var GROUP_BOOKS_BY_SUBJECT = {
     'هندسة برمجيات': { title: 'كتاب هندسة البرمجيات', subject: 'هندسة البرمجيات', file: 'psau-se-1.pdf', summary: 'مرجع PDF لمادة هندسة البرمجيات' },
     'برمجة ويب': { title: 'كتاب برمجة الويب', subject: 'برمجة ويب', file: 'psau-se-2.pdf', summary: 'مرجع PDF لمادة برمجة الويب' },
     'فيزياء عامة': { title: 'كتاب الفيزياء العامة', subject: 'فيزياء عامة', file: 'psau-other-1.pdf', summary: 'مرجع PDF لمادة الفيزياء العامة' },
-    'تشريح الإنسان': { title: 'كتاب تشريح الإنسان', subject: 'تشريح الإنسان', file: 'ksu-med-1.pdf', summary: 'مرجع PDF لمادة تشريح الإنسان' },
+    'تشريح الإنسان': { title: 'تشريح الإنسان', subject: 'تشريح الإنسان', file: 'ksu-med-1.pdf', summary: 'مرجع PDF لمادة تشريح الإنسان' },
     'فسيولوجيا طبية': { title: 'كتاب الفسيولوجيا الطبية', subject: 'فسيولوجيا طبية', file: 'ksu-med-2.pdf', summary: 'مرجع PDF لمادة الفسيولوجيا الطبية' },
-    'مبادئ الاقتصاد': { title: 'كتاب مبادئ الاقتصاد', subject: 'مبادئ الاقتصاد', file: 'ksu-other-1.pdf', summary: 'مرجع PDF لمادة مبادئ الاقتصاد' },
-    'المحاسبة المالية': { title: 'كتاب المحاسبة المالية', subject: 'المحاسبة المالية', file: 'pnu-acc-1.pdf', summary: 'مرجع PDF لمادة المحاسبة المالية' },
-    'محاسبة التكاليف': { title: 'كتاب محاسبة التكاليف', subject: 'محاسبة التكاليف', file: 'pnu-acc-2.pdf', summary: 'مرجع PDF لمادة محاسبة التكاليف' },
-    'مدخل إلى علم النفس': { title: 'كتاب مدخل إلى علم النفس', subject: 'مدخل إلى علم النفس', file: 'pnu-other-1.pdf', summary: 'مرجع PDF لمادة مدخل إلى علم النفس' }
+    'مبادئ الاقتصاد': { title: 'مبادئ الاقتصاد', subject: 'مبادئ الاقتصاد', file: 'ksu-other-1.pdf', summary: 'مرجع PDF لمادة مبادئ الاقتصاد' },
+    'المحاسبة المالية': { title: 'المحاسبة المالية', subject: 'المحاسبة المالية', file: 'pnu-acc-1.pdf', summary: 'مرجع PDF لمادة المحاسبة المالية' },
+    'محاسبة التكاليف': { title: 'محاسبة التكاليف', subject: 'محاسبة التكاليف', file: 'pnu-acc-2.pdf', summary: 'مرجع PDF لمادة محاسبة التكاليف' },
+    'مدخل إلى علم النفس': { title: 'مدخل إلى علم النفس', subject: 'مدخل إلى علم النفس', file: 'pnu-other-1.pdf', summary: 'مرجع PDF لمادة مدخل إلى علم النفس' }
 };
 
 function getBookForGroup(groupName, courseCode) {
@@ -18,7 +18,7 @@ function getBookForGroup(groupName, courseCode) {
     }
     var cleanTitle = gName || courseCode || 'الكتاب الدراسي';
     return {
-        title: 'كتاب ' + cleanTitle,
+        title: cleanTitle,
         subject: cleanTitle,
         file: 'psau-se-1.pdf',
         summary: 'مرجع PDF لمادة ' + cleanTitle

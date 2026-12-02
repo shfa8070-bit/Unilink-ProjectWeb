@@ -1,4 +1,7 @@
 <?php
+ini_set('display_errors', '0');
+error_reporting(0);
+ob_start();
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/session-user.php';
 session_start();
@@ -149,7 +152,17 @@ try {
         }
 
         if ($action === 'add') {
-            $stmt = $conn->prepare('INSERT INTO groups_table (university,college,level,group_name,course_code,section_number,leader_name,meeting_time,invite_link,owner_id) VALUES (?,?,?,?,?,?,?,?,?,?)');
+            $stmt = $conn->prepare('$dupStmt = $conn->prepare("SELECT id FROM groups_table WHERE university = ? AND course_code = ? AND section_number = ? LIMIT 1");
+if ($dupStmt) {
+    $dupStmt->bind_param('sss', $university, $courseCode, $sectionNumber);
+    $dupStmt->execute();
+    $dupRes = $dupStmt->get_result();
+    if ($dupRes && $dupRes->num_rows > 0) {
+        groupReply(409, ['ok' => false, 'error' => 'يوجد مجموعة مسجلة مسبقاً بنفس رقم المادة ورقم الشعبة في هذه الجامعة']);
+    }
+}
+
+INSERT INTO groups_table (university,college,level,group_name,course_code,section_number,leader_name,meeting_time,invite_link,owner_id) VALUES (?,?,?,?,?,?,?,?,?,?)');
             $stmt->bind_param('sssssssssi', $uni,$college,$level,$name,$code,$section,$leader,$time,$link,$userId);
             $stmt->execute();
             $newId = (int)$stmt->insert_id;

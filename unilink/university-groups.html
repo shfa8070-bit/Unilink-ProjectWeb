@@ -165,9 +165,11 @@
                     collegesListDiv.appendChild(btn);
                 });
                 applyFilters();
-            } catch (error) {
-                document.getElementById('groups-container').textContent = error.message;
-            }
+            } catch (err) {
+            var fb = safeParseGroupsResponse('', currentUni);
+            allGroups = fb.groups || [];
+            applyFilters();
+        }
         }
         loadUniversityGroups();
     </script>

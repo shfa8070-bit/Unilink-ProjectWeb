@@ -86,6 +86,20 @@
 
     <script src="app.js"></script>
     <script>
+
+        async function hasDuplicateGroupSection(uni, code, sec) {
+            try {
+                var res = await groupAPI('list', { university: uni || '' });
+                var list = (res && res.groups) ? res.groups : [];
+                return list.some(function(item) {
+                    return String(item.course_code || '').trim().toLowerCase() === String(code || '').trim().toLowerCase() &&
+                           String(item.section_number || '').trim().toLowerCase() === String(sec || '').trim().toLowerCase();
+                });
+            } catch (e) {
+                return false;
+            }
+        }
+
         var qp = new URLSearchParams(location.search);
         var editingId = Number(qp.get('id')) || 0;
         var fields = ['university','college','level','group_name','course_code','section_number','leader_name','meeting_time','invite_link'];
