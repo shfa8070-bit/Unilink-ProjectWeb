@@ -1,0 +1,66 @@
+<?php
+// 3.2.5 - documentation-of añadido para los idiomas que lo requieran
+// para el español es idéntico a documentación
+// 3.2.6 - txtNoHosts
+// 3.2.8 - phpNotExists - txtProjectsLink - phpExtensions - phpVersionsUse
+// 3.3.0 - txtPathNoSlash
+// 3.3.2 - txtSlashEnd
+// 3.3.7 - apacheLoadedModules
+
+$langues = array(
+	'langue' => 'Español',
+	'locale' => 'spanish',
+	'titreHtml' => 'Página inicial de WAMPSERVER',
+	'titreConf' => 'Configuración del servidor',
+	'versa' => 'Versión de Apache:',
+	'doca2.2' => 'httpd.apache.org/docs/2.2/es/',
+	'doca2.4' => 'httpd.apache.org/docs/2.4/es/',
+	'versp' => 'Versión de PHP:',
+	'server' => 'Software del Servidor:',
+	'documentation' => 'Documentación',
+	'documentation-of' => 'Documentación',
+	'docp' => 'www.php.net/manual/es/',
+	'versm' => 'Versión de MySQL:',
+	'docm' => 'dev.mysql.com/doc/index.html',
+	'versmaria' => 'Versión de MariaDB: ',
+	'docmaria' => 'mariadb.com/kb/en/mariadb/documentation',
+	'phpExt' => 'Extensiones cargadas: ',
+	'titrePage' => 'Herramientas',
+	'txtProjet' => 'Sus proyectos',
+	'txtNoProjet' => 'Aún no hay proyectos.<br />Para crear uno nuevo, simplemente cree un directorio en \'www\'.',
+	'txtProjects' => 'Estas son sus carpetas en %s<br />Para usarlas como un enlace http, debe declararlas como un alojamiento virtual',
+	'txtProjectsLink' => 'Sin embargo, puede usar Clic derecho -> Configuración de Wampserver -> Precaución: ¡Riesgo! -> Permitir enlaces en la página de inicio de proyectos', 
+	'txtAlias' => 'Sus alias',
+	'txtNoAlias' => 'No hay Alias todavía.<br />Para crear uno nuevo, use el menú de WAMPSERVER.',
+	'txtVhost' => 'Sus alojamientos virtuales',
+	'txtServerName' => 'El nombre de servidor (ServerName) %s tiene un error de sintaxis en el archivo %s',
+	'txtDocRoot' => 'El nombre de servidor %s usa el raíz de documentos (DocumentRoot) %s reservado a localhost',
+	'txtTLDdev' => 'El nombre de servidor %s usa el TLD %s que está reservado por los navegadores web. Use otro TLD (por ejemplo .test)',
+	'txtNoHosts' => 'El nombre de servidor %s no está definido en el archivo de anfitriones (hosts).',
+	'txtServerNameIp' => 'La IP %s para el nombre de servidor %s no es válida en el archivo %s',
+	'txtVhostNotClean' => 'El archivo %s no se ha limpiado. Aún quedan ejemplos de alojamientos virtuales como: dummy-host.example.com',
+	'txtNoVhost' => 'Aún no hay alojamientos virtuales. Añada uno para cada proyecto en el archivo: wamp/bin/apache/apache%s/conf/extra/httpd-vhosts.conf',
+	'txtNoIncVhost' => 'Descomente o añada <i>Include conf/extra/httpd-vhosts.conf</i> en el archivo wamp/bin/apache/apache%s/conf/httpd.conf',
+	'txtNoVhostFile' => 'El archivo: %s no existe',
+	'txtNoPath' => 'La ruta %s para %s no existe (Archivo %s)',
+	'txtSlashEnd' => 'La ruta %s para %s termina en una barra (Archivo %s)',
+	'txtPathNoSlash' => 'La ruta %s para %s no termina en una barra /',
+	'txtNotWritable' => 'El archivo: %s no tiene permisos de escritura',
+	'txtNbNotEqual' => 'El número de %s no coincide con el número de %s en el archivo %s',
+	'txtAddVhost' => 'Añadir un alojamiento virtual',
+	'txtPortNumber' => 'El número de puerto para %s no tiene un valor correcto o no es el mismo en el archivo %s',
+	'txtCorrected' => 'Algunos errores de los alojamientos virtuales se pueden corregir.',
+	'forum' => 'Foro de Wampserver',
+	'forumLink' => 'http://forum.wampserver.com/list.php?2',
+	'portUsed' => 'Puerto definido para Apache: ',
+	'mysqlportUsed' => 'Puerto definido para MySQL: ',
+	'mariaportUsed' => 'Puerto definido para MariaDB: ',
+	'defaultDBMS' => 'SGBD predeterminado',
+	'phpNotExists' => 'La versión de PHP no existe',
+	'HelpMySQLMariaDB' => '¿Cómo utilizar MySQL y/o MariaDB?<br>¿Qué es un SGBD predeterminado?<br>¿Cómo cambiar el SGBD predeterminado?<br>Consulte la ayuda correspondiente: Clic derecho en el icono de Wampmanager -> Ayuda -> MariaDB - MySQL',
+	'nolocalhost' => 'No es buena idea añadir el servidor local en la URL de acceso a los proyectos. Es mejor definir un alojamiento virtual en el archivo<br />wamp/bin/apache/apache%s/conf/extra/httpd-vhosts.conf<br />y no añadir localhost en la URL.',
+	'phpExtensions' => 'Extensiones PHP cargadas',
+	'phpVersionsUse' => 'Uso de versiones de PHP',
+	'apacheLoadedModules' => 'Módulos Apache cargados',
+);
+?>
