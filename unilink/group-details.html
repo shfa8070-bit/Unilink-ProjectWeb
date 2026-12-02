@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <title>UniLink - تفاصيل المجموعة</title>
+</head>
+<body>
+    <header>
+        <img src="images/unilink-logo.png" class="site-logo" alt="UniLink">
+        <nav><ul>
+            <li><a href="index.html">الرئيسية</a></li>
+        </ul></nav>
+    </header>
+
+    <main>
+        <section class="page-section">
+            <h2 id="group-title">تفاصيل المجموعة</h2>
+            <p id="group-meta"></p>
+            <p id="group-leader-info"></p>
+
+            <div id="uni-email-box" class="email-join-box" style="display:block;">
+                <label for="university-email-input">أدخل البريد الجامعي للانضمام إلى المجموعة</label>
+                <input type="email" id="university-email-input" dir="ltr" style="text-align:right;" placeholder="441001234@psau.edu.sa">
+                <div id="otp-step-box" style="display:none; margin-top:12px;">
+                    <p id="demo-otp-hint" aria-live="polite"></p>
+                    <label for="otp-code-input">أدخل رمز التحقق (OTP)</label>
+                    <input type="text" id="otp-code-input" maxlength="6" inputmode="numeric" placeholder="123456">
+                </div>
+                <div class="action-box">
+                    <button id="confirm-uni-email-btn" type="button" class="btn-submit">إرسال رمز التحقق</button>
+                </div>
+            </div>
+            <div id="join-result" class="join-result-box"></div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        var id = new URLSearchParams(location.search).get('id');
+        var emailBox = document.getElementById('uni-email-box');
+        var emailInput = document.getElementById('university-email-input');
+        var otpStepBox = document.getElementById('otp-step-box');
+        var demoOtpHint = document.getElementById('demo-otp-hint');
+        var otpInput = document.getElementById('otp-code-input');
+        var confirmEmailBtn = document.getElementById('confirm-uni-email-btn');
+        var joinResult = document.getElementById('join-result');
+        var currentGroupData = null;
+        var otpSent = false;
+
+        var uniRules = {
+            'جامعة الأمير سطام بن عبدالعزيز': { domain: 'psau.edu.sa', sampleNum: '441001234', keywords: ['psau', 'sattam'] },
+            'جامعة الملك سعود': { domain: 'ksu.edu.sa', sampleNum: '441001234', keywords: ['ksu', 'saud'] },
+            'جامعة الأميرة نورة بنت عبدالرحمن': { domain: 'pnu.edu.sa', sampleNum: '441001234', keywords: ['pnu', 'nourah'] }
+        };
+
+        function matchesUniversityEmail(email, uniName) {
+            var rule = uniRules[uniName];
+            if (!rule) return /^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(email);
+            var lower = email.toLowerCase();
+            var atPart = lower.split('@')[1] || '';
+            return atPart.indexOf(rule.domain) !== -1 || rule.keywords.some(function(k) {
+                return lower.indexOf(k) !== -1;
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            if (!id) {
+                joinResult.textContent = 'معرف المجموعة غير موجود';
+                confirmEmailBtn.disabled = true;
+                return;
+            }
+            try {
+                var data = await groupAPI('detail', { id: id });
+                var g = data.group;
+                currentGroupData = g;
+                document.getElementById('group-title').textContent = g.group_name + ' (' + g.course_code + ')';
+                document.getElementById('group-meta').textContent = 'الجامعة: ' + g.university + ' | الكلية: ' + g.college + ' | المستوى: ' + g.level;
+                document.getElementById('group-leader-info').textContent = 'المشرف: ' + g.leader_name + (g.meeting_time ? ' | الموعد: ' + g.meeting_time : '');
+                var rule = uniRules[g.university];
+                var sampleNum = (rule && rule.sampleNum) ? rule.sampleNum : '441001234';
+                var dom = (rule && rule.domain) ? rule.domain : 'edu.sa';
+                emailInput.placeholder = sampleNum + '@' + dom;
+            } catch (error) {
+                joinResult.textContent = error.message;
+            }
+        });
+
+        confirmEmailBtn.addEventListener('click', async function() {
+            var uniEmail = (emailInput.value || '').trim().toLowerCase();
+            if (!uniEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(uniEmail)) {
+                joinResult.innerHTML = '<div class="notice-msg">يرجى إدخال بريد جامعي صحيح.</div>';
+                return;
+            }
+            var uniName = currentGroupData ? currentGroupData.university : '';
+            if (!matchesUniversityEmail(uniEmail, uniName)) {
+                var expectedDom = (uniRules[uniName] && uniRules[uniName].domain) ? uniRules[uniName].domain : 'edu.sa';
+                joinResult.innerHTML = '<div class="notice-msg">يجب أن يحتوي البريد الجامعي على اسم/نطاق الجامعة (' + escapeHtml(uniName) + ' - ' + escapeHtml(expectedDom) + ').</div>';
+                return;
+            }
+
+            if (!otpSent) {
+                try {
+                    var otpRes = await groupAPI('send_otp', { id: id, university_email: uniEmail });
+                    otpSent = true;
+                    emailInput.readOnly = true;
+                    otpStepBox.style.display = 'block';
+                    demoOtpHint.textContent = 'رمز التحقق (OTP): ' + otpRes.demo_code;
+                    confirmEmailBtn.textContent = 'تأكيد رمز OTP والانضمام';
+                    otpInput.focus();
+                } catch (errOtp) {
+                    joinResult.innerHTML = '<div class="notice-msg">' + escapeHtml(errOtp.message || 'تعذر إرسال رمز التحقق') + '</div>';
+                }
+                return;
+            }
+
+            var otpVal = (otpInput.value || '').trim();
+            if (!/^[0-9]{4,8}$/.test(otpVal)) {
+                joinResult.innerHTML = '<div class="notice-msg">يرجى إدخال رمز التحقق (OTP) المكون من أرقام.</div>';
+                return;
+            }
+
+            try {
+                var result = await groupAPI('join', { id: id, university_email: uniEmail, otp: otpVal });
+                var filesHref = currentGroupData ? groupFilesUrl(currentGroupData) : ('group-files.html?id=' + encodeURIComponent(id));
+                joinResult.innerHTML =
+                    '<div class="success-msg">' +
+                    '<p>تم تأكيد البريد الجامعي ورمز OTP وإضافة المجموعة إلى <strong>مجموعاتي</strong> بنجاح.</p>' +
+                    '<p>رابط الانضمام للمجموعة: <a href="' + escapeHtml(result.invite_link) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(result.invite_link) + '</a></p>' +
+                    '<div class="action-box"><a class="btn-main" href="' + filesHref + '">فتح ملفات المادة والمصادر</a></div>' +
+                    '</div>';
+            } catch (error) {
+                joinResult.innerHTML = '<div class="notice-msg">' + escapeHtml(error.message || 'تعذر الانضمام للمجموعة') + '</div>';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <title>UniLink - تحقق من الحساب الجامعي</title>
+</head>
+<body>
+    <header>
+        
+        <nav><ul>
+                <li><a href="index.html">الرئيسية</a></li>
+                <li><a href="login.html">تسجيل الدخول</a></li>
+            </ul></nav>
+        <div><img src="images/unilink-logo.png" class="site-logo" alt="UniLink"></div>
+    </header>
+
+    <main>
+        <section class="auth-section">
+            <h2>تحقق من حسابك الجامعي</h2>
+            <p>أدخل بريدك الجامعي للانضمام للمجموعة (محاكاة إرسال الرمز)</p>
+
+            <form onsubmit="handleVerification(event)">
+                <div>
+                    <label for="university-email">البريد الجامعي</label>
+                    <input type="email" id="university-email" placeholder="أدخل البريد الجامعي" required>
+                </div>
+                <p id="demo-code" aria-live="polite"></p>
+                <div id="otp-box" style="display:none;">
+                    <label for="otp-code">رمز التحقق (OTP)</label>
+                    <input type="text" id="otp-code" placeholder="أدخل رمز التحقق المكون من 6 أرقام">
+                </div>
+                <div>
+                    <button type="submit" id="verify-btn" class="btn-submit" disabled>إرسال الرمز</button>
+                </div>
+            </form>
+
+            
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        var id = Number(new URLSearchParams(location.search).get('id')) || 0; // قراءة معرّف المجموعة من رابط الصفحة
+        var emailInput = document.getElementById('university-email'); // الحصول على حقل إدخال البريد الجامعي
+        var otpInput = document.getElementById('otp-code'); // الحصول على حقل إدخال رمز التحقق OTP
+        var btn = document.getElementById('verify-btn'); // الحصول على زر إرسال أو تأكيد التحقق
+        var codeSent = false; // متغير منطقي لتتبع ما إذا كان رمز التحقق قد أُرسل أم لا
+        async function initVerify() { // دالة غير متزامنة لتهيئة صفحة التحقق من البريد الجامعي
+            try { // بدء محاولة التحقق من الجلسة وبيانات المجموعة
+                if (!id) throw new Error('اختاري المجموعة أولاً'); // إطلاق خطأ إذا لم يتم تمرير معرّف المجموعة
+                if (!(await sessionUser())) { loginForPage(); return; } // التحقق من تسجيل دخول المستخدم وإلا توجيهه لصفحة الدخول
+                var g = (await groupAPI('detail',{id:id})).group; // جلب تفاصيل المجموعة المستهدفة
+                document.querySelector('main section h2').textContent = 'تحقق من بريد ' + g.university; // تحديث عنوان الصفحة باسم جامعة المجموعة
+                var domains = { // كائن يربط كل جامعة بنطاق بريدها الإلكتروني الرسمي
+    'جامعة الأمير سطام بن عبدالعزيز': 'std.psau.edu.sa', // نطاق بريد جامعة الأمير سطام
+    'جامعة الملك سعود': 'student.ksu.edu.sa', // نطاق بريد جامعة الملك سعود
+    'جامعة الأميرة نورة بنت عبدالرحمن': 'pnu.edu.sa' // نطاق بريد جامعة الأميرة نورة
+}; // نهاية كائن النطاقات
+
+document.querySelector('main section p').textContent = // تحديث النص التوضيحي بنطاق البريد الجامعي المطلوب
+    'يرجى إدخال بريد جامعي ينتهي بـ @' + domains[g.university]; // إكمال النص التوضيحي باللاحقة الجامعية
+                btn.disabled = false; // تفعيل زر التحقق بعد جاهزية الصفحة
+            } catch(error) { alert(error.message); } // عرض رسالة تنبيه عند حدوث خطأ
+        } // نهاية دالة initVerify
+        async function handleVerification(event) { // دالة غير متزامنة لمعالجة خطوتي إرسال الرمز ثم التحقق منه
+            event.preventDefault(); btn.disabled = true; // منع الإرسال الافتراضي للنموذج وتعطيل الزر مؤقتاً
+            try { // بدء محاولة إرسال أو تأكيد الرمز
+                if (!codeSent) { // الخطوة الأولى: إرسال رمز التحقق إلى البريد الجامعي
+                    var result = await groupAPI('send_otp', {id:id,email:emailInput.value.trim()}); // طلب توليد وإرسال رمز التحقق OTP من الخادم
+                    document.getElementById('demo-code').textContent = 'رمز التحقق التجريبي: ' + result.demo_code; // عرض رمز التحقق التجريبي للمستخدم
+                    document.getElementById('otp-box').style.display = 'flex'; // إظهار صندوق إدخال رمز التحقق
+                    otpInput.required = true; emailInput.readOnly = true; // جعل حقل الرمز إلزامياً وقفل حقل البريد الجامعي
+                    btn.textContent = 'تأكيد الرمز والانضمام'; codeSent = true; // تغيير نص الزر إلى تأكيد الرمز وتحديث حالة الإرسال
+                } else { // الخطوة الثانية: التحقق من صحة الرمز المدخل
+                    await groupAPI('verify_otp', {id:id,otp:otpInput.value.trim()}); // إرسال الرمز المدخل للخادم لتأكيد التوثيق
+                    location.href = 'group-details.html?id=' + id + '&joined=1'; // توجيه الطالب إلى صفحة تفاصيل المجموعة بعد نجاح التوثيق
+                } // نهاية تفريع خطوتي التحقق
+            } catch(error) { if(error.status === 401) loginForPage(); else alert(error.message); } // التوجيه لصفحة الدخول عند انتهاء الجلسة أو عرض رسالة الخطأ
+            finally { btn.disabled = false; } // إعادة تفعيل زر التحقق بعد انتهاء المحاولة
+        } // نهاية دالة handleVerification
+        initVerify(); // تشغيل دالة تهيئة التحقق عند فتح الصفحة
+    </script>
+</body>
+</html>

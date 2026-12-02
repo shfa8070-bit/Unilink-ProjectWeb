@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <title>UniLink - تسجيل الدخول</title>
+</head>
+<body>
+    <header>
+        <img src="images/unilink-logo.png" class="site-logo" alt="UniLink">
+        <nav><ul>
+            <li><a href="index.html">الرئيسية</a></li>
+        </ul></nav>
+    </header>
+
+    <main>
+        <section class="auth-section">
+            <h2>تسجيل الدخول</h2>
+            <h3>مرحباً بعودتك</h3>
+            <p>اختر تصنيفك وسجّل الدخول إلى حسابك لمتابعة المجموعات والمجتمع</p>
+
+            <form onsubmit="loginUser(event)">
+                <div>
+                    <label for="role">التصنيف</label>
+                    <select id="role" name="role" required>
+                        <option value="student">طالب</option>
+                        <option value="doctor">دكتور</option>
+                        <option value="leader">مشرف</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="email">البريد الجامعي</label>
+                    <input type="email" id="email" name="email" placeholder="أدخل البريد الجامعي" required>
+                </div>
+                <div>
+                    <label for="password">كلمة المرور</label>
+                    <input type="password" id="password" name="password" placeholder="أدخل كلمة المرور" required>
+                </div>
+                <div class="remember-box">
+                    <input type="checkbox" id="remember" name="remember">
+                    <label for="remember">تذكرني</label>
+                    <a href="forgot-password.html">نسيت كلمة المرور؟</a>
+                </div>
+                <div>
+                    <button type="submit" class="btn-submit">تسجيل الدخول</button>
+                </div>
+            </form>
+
+            <p class="auth-footer">ليس لديك حساب؟ <a href="register.html">إنشاء حساب</a></p>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        async function loginUser(e) {
+            e.preventDefault();
+            var role = document.getElementById('role').value;
+            var email = document.getElementById('email').value.trim();
+            var password = document.getElementById('password').value;
+            try {
+                var response = await fetch('auth.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'login', role: role, email: email, password: password })
+                });
+                var rawText = await response.text();
+                var result;
+                try {
+                    result = JSON.parse(rawText);
+                } catch (parseErr) {
+                    alert('استجابة غير متوقعة من السيرفر: ' + rawText.slice(0, 200));
+                    return;
+                }
+                if (!result.ok) {
+                    alert(result.error || 'تعذر تسجيل الدخول');
+                    return;
+                }
+                var u = result.user;
+                setCurrentUser({
+                    id: u.id,
+                    name: u.student_name,
+                    university: u.university,
+                    major: u.major,
+                    email: u.email,
+                    role: u.role,
+                    verified: u.verified,
+                    isAllUniversities: u.role === 'leader'
+                });
+                var next = new URLSearchParams(location.search).get('next') || '';
+                var allowed = ['group-details.html', 'verify-email.html', 'add-group-form.html', 'my-groups.html', 'add-share-form.html', 'announcements.html', 'community.html', 'admin.html', 'index.html'];
+                location.href = allowed.includes(next.split('?')[0]) ? next : 'index.html';
+            } catch (error) {
+                alert('حدث خطأ في الاتصال بالسيرفر');
+            }
+        }
+    </script>
+</body>
+</html>

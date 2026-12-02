@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <title>UniLink - مجموعاتي</title>
+</head>
+<body>
+    <header>
+        <img src="images/unilink-logo.png" class="site-logo" alt="UniLink">
+        <nav><ul>
+            <li><a href="index.html">الرئيسية</a></li>
+        </ul></nav>
+    </header>
+
+    <main>
+        <section id="my-groups-section" class="page-section">
+            <div id="guest-groups-notice" class="notice-msg" style="display:none;">
+                قم بتسجيل دخول اولا حتى تتابع مجموعاتك الخاصه
+            </div>
+            <div id="user-welcome" style="display:none;"></div>
+            <div id="leader-uni-filter-box" class="filter-bar" style="display:none;">
+                <label for="my-groups-uni-filter">اختر الجامعة:</label>
+                <select id="my-groups-uni-filter">
+                    <option value="">كل الجامعات</option>
+                    <option value="جامعة الأمير سطام بن عبدالعزيز">جامعة الأمير سطام بن عبدالعزيز</option>
+                    <option value="جامعة الملك سعود">جامعة الملك سعود</option>
+                    <option value="جامعة الأميرة نورة بنت عبدالرحمن">جامعة الأميرة نورة بنت عبدالرحمن</option>
+                </select>
+            </div>
+            <div id="groups-list" class="cards-grid" style="display:none;"></div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        var sectionEl = document.getElementById('my-groups-section');
+        var guestNotice = document.getElementById('guest-groups-notice');
+        var list = document.getElementById('groups-list');
+        var welcome = document.getElementById('user-welcome');
+        var leaderFilterBox = document.getElementById('leader-uni-filter-box');
+        var uniFilter = document.getElementById('my-groups-uni-filter');
+        var groups = [];
+        var currentUserObj = null;
+
+        function renderGroupsCards() {
+            var isLeader = !!(currentUserObj && currentUserObj.role === 'leader');
+            var filtered = groups;
+
+            if (isLeader) {
+                leaderFilterBox.style.display = 'block';
+                var selectedUni = uniFilter.value;
+                if (selectedUni) {
+                    filtered = groups.filter(function(g) { return g.university === selectedUni; });
+                }
+            } else {
+                leaderFilterBox.style.display = 'none';
+                var userUni = currentUserObj && currentUserObj.university && currentUserObj.university !== 'كل الجامعات'
+                    ? currentUserObj.university
+                    : '';
+                if (userUni) {
+                    filtered = groups.filter(function(g) { return g.university === userUni; });
+                }
+            }
+
+            list.innerHTML = filtered.length ? '' : '<div class="empty-data-msg">لا توجد مجموعات حالياً.</div>';
+            filtered.forEach(function(g) {
+                var card = document.createElement('article');
+                card.innerHTML = '<h3>' + escapeHtml(g.group_name) + '</h3>' +
+                    '<p>الجامعة: <span class="badge">' + escapeHtml(g.university) + '</span></p>' +
+                    '<p>الكلية: ' + escapeHtml(g.college || '-') + ' | المستوى: ' + escapeHtml(g.level || '-') + ' | رقم المادة: ' + escapeHtml(g.course_code || '-') + ' | رقم الشعبة: ' + escapeHtml(g.section_number || '-') + '</p>' +
+                    '<p>المشرف: ' + escapeHtml(g.leader_name) + (g.meeting_time ? ' — الموعد: ' + escapeHtml(g.meeting_time) : '') + '</p>';
+                var actions = document.createElement('div');
+                actions.className = 'action-box';
+                var openFilesBtn = document.createElement('a');
+                openFilesBtn.className = 'card-btn';
+                openFilesBtn.textContent = 'ملفات المادة والمصادر';
+                openFilesBtn.href = groupFilesUrl(g);
+                actions.appendChild(openFilesBtn);
+
+                if (currentUserObj && (currentUserObj.role === 'leader' || Number(g.owner_id) === Number(currentUserObj.id))) {
+                    var edit = document.createElement('a');
+                    edit.className = 'btn-back';
+                    edit.href = 'add-group-form.html?id=' + Number(g.id);
+                    edit.textContent = 'تعديل';
+                    actions.appendChild(edit);
+                }
+                card.appendChild(actions);
+                list.appendChild(card);
+            });
+        }
+
+        function render(user) {
+            currentUserObj = user;
+            sectionEl.style.display = 'block';
+            if (!user) {
+                guestNotice.style.display = 'block';
+                welcome.style.display = 'none';
+                leaderFilterBox.style.display = 'none';
+                list.style.display = 'none';
+                list.innerHTML = '';
+                return;
+            }
+            guestNotice.style.display = 'none';
+            welcome.style.display = 'block';
+            list.style.display = 'grid';
+
+            var metaParts = [];
+            if (user.university) metaParts.push('الجامعة: <span class="badge">' + escapeHtml(user.university) + '</span>');
+            if (user.major) metaParts.push('التخصص: ' + escapeHtml(user.major));
+            welcome.innerHTML = '<div class="welcome-banner"><h3>مرحباً بك، ' + escapeHtml(user.name || user.student_name || '') + '</h3>' +
+                (metaParts.length ? '<p>' + metaParts.join(' | ') + '</p>' : '') +
+                '</div>';
+            renderGroupsCards();
+        }
+
+        uniFilter.addEventListener('change', renderGroupsCards);
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            var u = null;
+            try { u = await sessionUser(); } catch (e) { u = getCurrentUser(); }
+            if (u) {
+                var mapped = {
+                    id: u.id, name: u.student_name || u.name, university: u.university,
+                    major: u.major, email: u.email, role: u.role,
+                    verified: u.verified, isAllUniversities: u.role === 'leader'
+                };
+                setCurrentUser(mapped);
+                u = mapped;
+            }
+            try {
+                var data = await groupAPI('list', {});
+                groups = data.groups || [];
+            } catch (err) {
+                groups = [];
+            }
+            render(u);
+        });
+    </script>
+</body>
+</html>
