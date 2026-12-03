@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <title>UniLink - إضافة مصدر للمادة</title>
+</head>
+<body>
+    <header>
+        <img src="images/unilink-logo.png" class="site-logo" alt="UniLink">
+        <nav><ul>
+            <li><a href="index.html">الرئيسية</a></li>
+        </ul></nav>
+    </header>
+
+    <div style="display:flex; justify-content:flex-start; align-items:center; padding:14px 24px 0;">
+        <a id="course-share-back-btn" href="group-files.html" aria-label="رجوع" style="display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; background:#ffffff; border:1px solid #cbd5e1; color:#0f766e; text-decoration:none; font-size:20px; font-weight:bold; box-shadow:0 2px 6px rgba(15,23,42,0.05);">&lt;</a>
+    </div>
+
+    <main>
+        <section class="auth-section">
+            <h2>إضافة مصدر للمادة</h2>
+            <p id="course-share-subtitle">مشاركة ملخص أو نموذج اختبار خاص بطلاب هذه المادة فقط</p>
+
+            <form onsubmit="publishCourseResource(event)">
+                <div>
+                    <label for="course_name_display">اسم المادة</label>
+                    <input type="text" id="course_name_display" readonly>
+                </div>
+                <div>
+                    <label for="course_code_display">رمز المقرر</label>
+                    <input type="text" id="course_code_display" readonly>
+                </div>
+                <div>
+                    <label for="course_uni_display">الجامعة</label>
+                    <input type="text" id="course_uni_display" readonly>
+                </div>
+                <div>
+                    <label for="course_category">تصنيف المصدر</label>
+                    <select id="course_category" required>
+                        <option value="ملخصات">ملخصات</option>
+                        <option value="نماذج اختبارات">نماذج اختبارات</option>
+                        <option value="كتاب المادة">كتاب المادة</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="resource_title">عنوان المصدر</label>
+                    <input type="text" id="resource_title" placeholder="مثال: ملخص الفصل الأول أو نموذج اختبار نصفي" required>
+                </div>
+                <div>
+                    <label for="resource_content_type">نوع المحتوى</label>
+                    <select id="resource_content_type" onchange="toggleCourseSourceInputs(this.value)" required>
+                        <option value="">اختر نوع المحتوى</option>
+                        <option value="نص">نص</option>
+                        <option value="ملف">ملف</option>
+                    </select>
+                </div>
+                <div id="course-text-box" style="display:none;">
+                    <label for="resource_text_body">محتوى النص</label>
+                    <textarea id="resource_text_body" rows="4" placeholder="اكتب الملخص أو الملاحظات هنا..."></textarea>
+                </div>
+                <div id="course-file-box" style="display:none; flex-direction:column; gap:10px;">
+                    <div>
+                        <label for="resource_file_select">اختيار ملف PDF جاهز للمادة</label>
+                        <select id="resource_file_select"></select>
+                    </div>
+                    <div>
+                        <label for="resource_local_file">أو إرفاق ملف من جهازك</label>
+                        <input type="file" id="resource_local_file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.png,.jpg,.jpeg">
+                        <small id="attached-file-label" style="display:block; margin-top:4px; color:#0f766e;"></small>
+                    </div>
+                </div>
+                <div>
+                    <label for="resource_summary">وصف مختصر</label>
+                    <input type="text" id="resource_summary" placeholder="وصف سريع لمحتوى الملف أو الملخص" required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-submit">نشر</button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+    <script src="resources.js"></script>
+    <script>
+        var params = new URLSearchParams(location.search);
+        var groupId = params.get('id') || '';
+        var courseTitle = (params.get('title') || '').trim();
+        var courseCode = (params.get('code') || '').trim();
+        var courseUni = (params.get('uni') || '').trim();
+
+        var CODE_TO_SUBJECT_MAP = {
+            'SE201': 'هندسة برمجيات',
+            'SE4111': 'بناء البرمجيات',
+            'CS382': 'برمجة الويب',
+            'CS102': 'قواعد البيانات',
+            'MED204': 'الفسيولوجيا الطبية',
+            'MED201': 'التشريح العام',
+            'STAT101': 'الإحصاء الحيوي',
+            'ACC201': 'المحاسبة المالية',
+            'ACC302': 'محاسبة التكاليف',
+            'FIN210': 'أساسيات التمويل'
+        };
+
+        var UNI_DEFAULT_MAP = {
+            'جامعة الأمير سطام بن عبدالعزيز': { name: 'هندسة برمجيات', code: 'SE201' },
+            'جامعة الملك سعود': { name: 'الفسيولوجيا الطبية', code: 'MED204' },
+            'جامعة الأميرة نورة بنت عبدالرحمن': { name: 'المحاسبة المالية', code: 'ACC201' }
+        };
+
+        function buildReturnFilesUrl() {
+            var q = new URLSearchParams();
+            if (groupId && groupId !== 'NaN') q.set('id', groupId);
+            if (courseTitle) q.set('title', courseTitle);
+            if (courseCode) q.set('code', courseCode);
+            if (courseUni) q.set('uni', courseUni);
+            var qs = q.toString();
+            return 'group-files.html' + (qs ? '?' + qs : '');
+        }
+
+        function updateCourseFieldsDisplay() {
+            var uNow = getCurrentUser();
+            if (!courseUni && uNow && uNow.university && uNow.university !== 'كل الجامعات') {
+                courseUni = uNow.university;
+            }
+            if ((!courseTitle || courseTitle === 'المادة الدراسية') && courseCode && CODE_TO_SUBJECT_MAP[courseCode.toUpperCase()]) {
+                courseTitle = CODE_TO_SUBJECT_MAP[courseCode.toUpperCase()];
+            }
+            if ((!courseTitle || courseTitle === 'المادة الدراسية') && courseUni && UNI_DEFAULT_MAP[courseUni]) {
+                courseTitle = UNI_DEFAULT_MAP[courseUni].name;
+                if (!courseCode) courseCode = UNI_DEFAULT_MAP[courseUni].code;
+            }
+            if (!courseTitle || courseTitle === 'المادة الدراسية') {
+                courseTitle = courseCode || 'هندسة برمجيات';
+            }
+
+            document.getElementById('course_name_display').value = courseTitle;
+            document.getElementById('course_code_display').value = courseCode || '-';
+            document.getElementById('course_uni_display').value = courseUni || 'جامعة الأمير سطام بن عبدالعزيز';
+            document.getElementById('course-share-subtitle').textContent = 'مشاركة مصدر خاص بطلاب مادة: ' + courseTitle + (courseCode ? ' (' + courseCode + ')' : '');
+
+            var backBtn = document.getElementById('course-share-back-btn');
+            if (backBtn) backBtn.href = buildReturnFilesUrl();
+        }
+
+        var fileSelect = document.getElementById('resource_file_select');
+        var localFileInput = document.getElementById('resource_local_file');
+        var attachedFileLabel = document.getElementById('attached-file-label');
+        var uploadedDataUrl = '';
+        var uploadedCustomName = '';
+
+        var ALL_COURSE_PDFS = [
+            { label: 'كتاب هندسة البرمجيات (psau-se-1.pdf)', file: 'psau-se-1.pdf' },
+            { label: 'نموذج وكتاب برمجة الويب (psau-se-2.pdf)', file: 'psau-se-2.pdf' },
+            { label: 'مرجع الفيزياء العامة (psau-other-1.pdf)', file: 'psau-other-1.pdf' },
+            { label: 'مرجع التشريح العام (ksu-med-1.pdf)', file: 'ksu-med-1.pdf' },
+            { label: 'كتاب الفسيولوجيا الطبية (ksu-med-2.pdf)', file: 'ksu-med-2.pdf' },
+            { label: 'مرجع الإحصاء والاقتصاد (ksu-other-1.pdf)', file: 'ksu-other-1.pdf' },
+            { label: 'مرجع المحاسبة المالية (pnu-acc-1.pdf)', file: 'pnu-acc-1.pdf' },
+            { label: 'مرجع محاسبة التكاليف (pnu-acc-2.pdf)', file: 'pnu-acc-2.pdf' },
+            { label: 'مرجع علم النفس والتمويل (pnu-other-1.pdf)', file: 'pnu-other-1.pdf' }
+        ];
+
+        function populateCoursePdfOptions() {
+            fileSelect.innerHTML = '';
+            ALL_COURSE_PDFS.forEach(function(item) {
+                fileSelect.add(new Option(item.label, item.file));
+            });
+            var recommended = (typeof getBookForGroup === 'function')
+                ? getBookForGroup(courseTitle, courseCode)
+                : null;
+            if (recommended && recommended.file) {
+                fileSelect.value = recommended.file;
+            } else if (fileSelect.options.length > 0) {
+                fileSelect.selectedIndex = 0;
+            }
+            refreshAttachedFileHint();
+        }
+
+        function refreshAttachedFileHint() {
+            if (!attachedFileLabel) return;
+            if (uploadedCustomName) {
+                attachedFileLabel.textContent = 'الملف المرفق: ' + uploadedCustomName;
+            } else if (fileSelect.value) {
+                attachedFileLabel.textContent = 'الملف المرفق: ' + fileSelect.value;
+            } else {
+                attachedFileLabel.textContent = '';
+            }
+        }
+
+        fileSelect.addEventListener('change', function() {
+            uploadedCustomName = '';
+            uploadedDataUrl = '';
+            if (localFileInput) localFileInput.value = '';
+            refreshAttachedFileHint();
+        });
+
+        localFileInput.addEventListener('change', function() {
+            var f = localFileInput.files && localFileInput.files[0];
+            if (!f) {
+                uploadedCustomName = '';
+                uploadedDataUrl = '';
+                refreshAttachedFileHint();
+                return;
+            }
+            uploadedCustomName = f.name;
+            var reader = new FileReader();
+            reader.onload = function(ev) {
+                uploadedDataUrl = ev.target && ev.target.result ? String(ev.target.result) : '';
+            };
+            reader.readAsDataURL(f);
+            refreshAttachedFileHint();
+        });
+
+        populateCoursePdfOptions();
+
+        function toggleCourseSourceInputs(typeVal) {
+            document.getElementById('course-text-box').style.display = typeVal === 'نص' ? 'flex' : 'none';
+            document.getElementById('course-file-box').style.display = typeVal === 'ملف' ? 'flex' : 'none';
+            document.getElementById('resource_text_body').required = typeVal === 'نص';
+            fileSelect.required = false;
+            if (typeVal === 'ملف') {
+                populateCoursePdfOptions();
+            }
+        }
+
+        function saveLocalCourseShare(item) {
+            try {
+                var key = 'unilink_course_shares';
+                var existing = JSON.parse(localStorage.getItem(key) || '[]');
+                if (!Array.isArray(existing)) existing = [];
+                existing.unshift(item);
+                localStorage.setItem(key, JSON.stringify(existing.slice(0, 50)));
+            } catch (e) {
+                try {
+                    var lightItem = Object.assign({}, item, {
+                        file_path: (item.file_path && String(item.file_path).indexOf('data:') === 0) ? 'resources/psau-se-1.pdf' : item.file_path
+                    });
+                    var key2 = 'unilink_course_shares';
+                    var existing2 = JSON.parse(localStorage.getItem(key2) || '[]');
+                    if (!Array.isArray(existing2)) existing2 = [];
+                    existing2.unshift(lightItem);
+                    localStorage.setItem(key2, JSON.stringify(existing2.slice(0, 30)));
+                } catch (e2) {}
+            }
+        }
+
+        async function publishCourseResource(e) {
+            e.preventDefault();
+            var submitBtn = e.target.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+
+            var cat = document.getElementById('course_category').value;
+            var type = document.getElementById('resource_content_type').value;
+            var title = document.getElementById('resource_title').value.trim();
+            var summary = document.getElementById('resource_summary').value.trim();
+            var textBody = type === 'نص' ? document.getElementById('resource_text_body').value.trim() : '';
+            var selectedPdf = fileSelect.value || 'psau-se-1.pdf';
+            var fileName = '';
+            var filePath = '';
+            if (type === 'ملف') {
+                if (uploadedCustomName) {
+                    fileName = uploadedCustomName;
+                    filePath = uploadedDataUrl || ('resources/' + selectedPdf);
+                } else {
+                    fileName = selectedPdf;
+                    filePath = 'resources/' + selectedPdf;
+                }
+            }
+            var uniVal = document.getElementById('course_uni_display').value;
+            var codeVal = (courseCode && courseCode !== '-') ? courseCode : courseTitle;
+
+            var payload = {
+                id: 'local-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                group_id: groupId || '',
+                university: uniVal,
+                course_code: codeVal,
+                course_title: courseTitle,
+                title: title,
+                category: cat,
+                content_type: type,
+                summary: summary,
+                text_body: textBody,
+                file_name: fileName,
+                file_path: filePath,
+                created_at: new Date().toISOString()
+            };
+
+            saveLocalCourseShare(payload);
+            try {
+                await shareAPI('add', payload);
+            } catch (err) {
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+
+            window.location.href = buildReturnFilesUrl();
+        }
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            var u = null;
+            try { u = await sessionUser(); } catch (e) { u = getCurrentUser(); }
+            if (!u && !getCurrentUser()) {
+                loginForPage();
+                return;
+            }
+            if (groupId && groupId !== 'NaN') {
+                try {
+                    var det = await groupAPI('detail', { id: groupId });
+                    if (det && det.group) {
+                        courseTitle = det.group.group_name || courseTitle;
+                        courseCode = det.group.course_code || courseCode;
+                        courseUni = det.group.university || courseUni;
+                    }
+                } catch (e2) {}
+            }
+            updateCourseFieldsDisplay();
+            populateCoursePdfOptions();
+        });
+    </script>
+</body>
+</html>

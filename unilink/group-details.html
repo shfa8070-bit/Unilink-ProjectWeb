@@ -38,6 +38,17 @@
     <script src="app.js"></script>
     <script>
         var id = new URLSearchParams(location.search).get('id');
+        function renderGroup(g) {
+            if (!g) return;
+            document.getElementById('group-title').textContent = g.group_name + (g.course_code ? ' (' + g.course_code + ')' : '');
+            document.getElementById('group-meta').textContent = 'الجامعة: ' + g.university + ' | الكلية: ' + (g.college || '-') + ' | المستوى: ' + (g.level || '-');
+            document.getElementById('group-leader-info').textContent = 'المشرف: ' + g.leader_name + (g.meeting_time ? ' | الموعد: ' + g.meeting_time : '');
+            var rule = uniRules[g.university];
+            var sampleNum = (rule && rule.sampleNum) ? rule.sampleNum : '441001234';
+            var dom = (rule && rule.domain) ? rule.domain : 'edu.sa';
+            emailInput.placeholder = sampleNum + '@' + dom;
+        }
+
         var emailBox = document.getElementById('uni-email-box');
         var emailInput = document.getElementById('university-email-input');
         var otpStepBox = document.getElementById('otp-step-box');
@@ -65,30 +76,55 @@
         }
 
         document.addEventListener('DOMContentLoaded', async function() {
-            if (!id) {
-                
-                confirmEmailBtn.disabled = true;
-                return;
-            }
+            var qParams = new URLSearchParams(location.search);
+            var pTitle = (qParams.get('title') || '').trim();
+            var pCode = (qParams.get('code') || '').trim();
+            var pUni = (qParams.get('uni') || '').trim();
+
+            var storedGrp = null;
             try {
-                var data = await groupAPI('detail', { id: id });
-                var g = data.group;
-                currentGroupData = g;
-                document.getElementById('group-title').textContent = g.group_name + ' (' + g.course_code + ')';
-                document.getElementById('group-meta').textContent = 'الجامعة: ' + g.university + ' | الكلية: ' + g.college + ' | المستوى: ' + g.level;
-                document.getElementById('group-leader-info').textContent = 'المشرف: ' + g.leader_name + (g.meeting_time ? ' | الموعد: ' + g.meeting_time : '');
-                var rule = uniRules[g.university];
-                var sampleNum = (rule && rule.sampleNum) ? rule.sampleNum : '441001234';
-                var dom = (rule && rule.domain) ? rule.domain : 'edu.sa';
-                emailInput.placeholder = sampleNum + '@' + dom;
-            } catch (error) {
-                if (typeof safeParseGroupsResponse === 'function') {
-                    var fbList = safeParseGroupsResponse('', '').groups || [];
-                    var found = fbList.find(function(item) { return String(item.id) === String(id); });
-                    if (found) {
-                        currentGroupData = found;
-                        renderGroup(found);
+                var rawSel = sessionStorage.getItem('unilink_selected_group');
+                if (rawSel) storedGrp = JSON.parse(rawSel);
+            } catch (eSel) {}
+
+            if (storedGrp && (!id || id === 'NaN' || String(storedGrp.id) === String(id))) {
+                currentGroupData = storedGrp;
+                renderGroup(storedGrp);
+            } else if (pTitle || pCode || pUni) {
+                currentGroupData = {
+                    id: id || '',
+                    group_name: pTitle || pCode || 'المجموعة الدراسية',
+                    course_code: pCode || '',
+                    university: pUni || 'جامعة الأمير سطام بن عبدالعزيز',
+                    college: '',
+                    level: '',
+                    leader_name: ''
+                };
+                renderGroup(currentGroupData);
+            }
+
+            var isNumericId = id && /^[0-9]+$/.test(String(id).trim());
+            if (isNumericId) {
+                try {
+                    var data = await groupAPI('detail', { id: id });
+                    if (data && data.group) {
+                        currentGroupData = Object.assign({}, currentGroupData || {}, data.group);
+                        renderGroup(currentGroupData);
+                        return;
                     }
+                } catch (error) {}
+            }
+
+            if (!currentGroupData && typeof safeParseGroupsResponse === 'function') {
+                var fbList = safeParseGroupsResponse('', '').groups || [];
+                var found = fbList.find(function(item) {
+                    return String(item.id) === String(id) ||
+                           (pTitle && String(item.group_name || '').trim() === pTitle) ||
+                           (pCode && String(item.course_code || '').trim().toLowerCase() === pCode.toLowerCase());
+                });
+                if (found) {
+                    currentGroupData = found;
+                    renderGroup(found);
                 }
             }
         });
@@ -136,7 +172,7 @@
 
             try {
                 var result = await groupAPI('join', { id: id, university_email: uniEmail, otp: otpVal });
-                var filesHref = currentGroupData ? groupFilesUrl(currentGroupData) : ('group-files.html?id=' + encodeURIComponent(id));
+                var filesHref = currentGroupData ? groupFilesUrl(currentGroupData) : ('group-files.html?' + new URLSearchParams({ id: String(id || ''), title: String((currentGroupData && currentGroupData.group_name) || ''), code: String((currentGroupData && currentGroupData.course_code) || ''), uni: String((currentGroupData && currentGroupData.university) || '') }).toString());
                 joinResult.innerHTML =
                     '<div class="success-msg">' +
                     '<p>تم تأكيد البريد الجامعي ورمز OTP وإضافة المجموعة إلى <strong>مجموعاتي</strong> بنجاح.</p>' +
@@ -145,10 +181,12 @@
                     '</div>';
             } catch (error) {
                 if (window.__pendingGroupOtp && otpVal === window.__pendingGroupOtp.code) {
-                    var filesHrefFallback = currentGroupData ? groupFilesUrl(currentGroupData) : ('group-files.html?id=' + encodeURIComponent(id));
+                    var filesHrefFallback = currentGroupData ? groupFilesUrl(currentGroupData) : ('group-files.html?' + new URLSearchParams({ id: String(id || ''), title: String((currentGroupData && currentGroupData.group_name) || ''), code: String((currentGroupData && currentGroupData.course_code) || ''), uni: String((currentGroupData && currentGroupData.university) || '') }).toString());
+                    var inviteFallback = (currentGroupData && currentGroupData.invite_link) ? currentGroupData.invite_link : 'https://chat.whatsapp.com/UniLinkGroup';
                     joinResult.innerHTML =
                         '<div class="success-msg">' +
                         '<p>تم تأكيد البريد الجامعي ورمز OTP وإضافة المجموعة إلى <strong>مجموعاتي</strong> بنجاح.</p>' +
+                        '<p>رابط الانضمام للمجموعة: <a href="' + escapeHtml(inviteFallback) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(inviteFallback) + '</a></p>' +
                         '<div class="action-box"><a class="btn-main" href="' + filesHrefFallback + '">فتح ملفات المادة والمصادر</a></div>' +
                         '</div>';
                 } else {

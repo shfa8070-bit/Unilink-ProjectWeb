@@ -99,30 +99,98 @@
             }
         }
 
-        async function loadCourseFilesAndResources() {
-            var currentTitle = titleParam;
-            var currentCode = codeParam;
-            var currentUni = uniParam;
+        var CODE_TO_SUBJECT = {
+            'SE201': 'هندسة برمجيات',
+            'SE4111': 'بناء البرمجيات',
+            'CS382': 'برمجة الويب',
+            'CS102': 'قواعد البيانات',
+            'MED204': 'الفسيولوجيا الطبية',
+            'MED201': 'التشريح العام',
+            'STAT101': 'الإحصاء الحيوي',
+            'ACC201': 'المحاسبة المالية',
+            'ACC302': 'محاسبة التكاليف',
+            'FIN210': 'أساسيات التمويل'
+        };
 
-            if (groupId) {
+        var UNI_DEFAULT_SUBJECT = {
+            'جامعة الأمير سطام بن عبدالعزيز': { name: 'هندسة برمجيات', code: 'SE201' },
+            'جامعة الملك سعود': { name: 'الفسيولوجيا الطبية', code: 'MED204' },
+            'جامعة الأميرة نورة بنت عبدالرحمن': { name: 'المحاسبة المالية', code: 'ACC201' }
+        };
+
+        async function loadCourseFilesAndResources() {
+            var urlTitle = (params.get('title') || '').trim();
+            var urlCode = (params.get('code') || '').trim();
+            var urlUni = (params.get('uni') || '').trim();
+
+            var currentTitle = urlTitle;
+            var currentCode = urlCode;
+            var currentUni = urlUni;
+
+            if (!currentTitle || !currentCode || !currentUni) {
                 try {
-                    var det = await groupAPI('detail', { id: groupId });
+                    var selRaw = sessionStorage.getItem('unilink_selected_group');
+                    if (selRaw) {
+                        var selObj = JSON.parse(selRaw);
+                        if (selObj) {
+                            if (!currentTitle) currentTitle = (selObj.group_name || '').trim();
+                            if (!currentCode) currentCode = (selObj.course_code || '').trim();
+                            if (!currentUni) currentUni = (selObj.university || '').trim();
+                        }
+                    }
+                } catch (eSel2) {}
+            }
+            var validGroupId = (groupId && groupId !== 'NaN' && groupId !== 'undefined' && groupId !== 'null') ? groupId : '';
+
+            if (!currentUni) {
+                var uNow = getCurrentUser();
+                if (uNow && uNow.university && uNow.university !== 'كل الجامعات') {
+                    currentUni = uNow.university;
+                }
+            }
+
+            if (validGroupId && (!currentTitle || currentTitle === 'المادة الدراسية')) {
+                try {
+                    var det = await groupAPI('detail', { id: validGroupId });
                     if (det && det.group) {
                         currentTitle = det.group.group_name || currentTitle;
-                        currentCode = det.group.course_code || currentCode;
-                        currentUni = det.group.university || currentUni;
+                        if (!currentCode) currentCode = det.group.course_code || '';
+                        if (!currentUni) currentUni = det.group.university || '';
                     }
                 } catch (e) {}
+
+                if (!currentTitle || currentTitle === 'المادة الدراسية') {
+                    var fbList = safeParseGroupsResponse('', currentUni).groups || [];
+                    var matchedFallback = fbList.find(function(item) {
+                        return String(item.id) === String(validGroupId);
+                    });
+                    if (matchedFallback) {
+                        currentTitle = matchedFallback.group_name || currentTitle;
+                        currentCode = matchedFallback.course_code || currentCode;
+                        currentUni = matchedFallback.university || currentUni;
+                    }
+                }
+            }
+
+            if ((!currentTitle || currentTitle === 'المادة الدراسية') && currentCode && CODE_TO_SUBJECT[currentCode.toUpperCase()]) {
+                currentTitle = CODE_TO_SUBJECT[currentCode.toUpperCase()];
+            }
+
+            if (!currentTitle || currentTitle === 'المادة الدراسية') {
+                currentTitle = currentCode || ((currentUni && UNI_DEFAULT_SUBJECT[currentUni]) ? UNI_DEFAULT_SUBJECT[currentUni].name : 'المادة الدراسية');
             }
 
             document.getElementById('files-page-title').textContent = 'ملفات المادة: ' + currentTitle + (currentCode ? ' (' + currentCode + ')' : '');
             document.getElementById('files-page-meta').textContent = currentUni ? ('الجامعة: ' + currentUni) : '';
 
             var addBtn = document.getElementById('add-course-share-btn');
-            addBtn.href = 'add-share-form.html?' + new URLSearchParams({
-                course_code: currentCode,
-                university: currentUni
-            }).toString();
+            var courseShareParams = new URLSearchParams({
+                title: currentTitle,
+                code: currentCode,
+                uni: currentUni
+            });
+            if (validGroupId) courseShareParams.set('id', validGroupId);
+            addBtn.href = 'add-course-share.html?' + courseShareParams.toString();
 
             renderGroupSubjectBook(document.getElementById('subject-book-box'), currentTitle, currentCode);
 
@@ -130,14 +198,43 @@
             try { user = await sessionUser(); } catch (e) { user = getCurrentUser(); }
             var canDelete = !!(user && (user.role === 'leader' || user.role === 'doctor'));
 
+            var normCodeA = String(currentCode || '').replace(/\s+/g, '').toLowerCase();
+            var normTitleA = String(currentTitle || '').trim().toLowerCase();
+
+            function belongsToCurrentCourse(item) {
+                if (!item) return false;
+                var itemCode = String(item.course_code || '').replace(/\s+/g, '').toLowerCase();
+                var itemTitle = String(item.course_title || '').trim().toLowerCase();
+                var itemGroupId = String(item.group_id || '').trim();
+                var matchById = !!(validGroupId && itemGroupId && itemGroupId === String(validGroupId).trim());
+                var matchByCode = !!(normCodeA && itemCode && normCodeA === itemCode);
+                var matchByTitle = !!(normTitleA && itemTitle && normTitleA === itemTitle);
+                return matchById || matchByCode || matchByTitle;
+            }
+
             var shares = [];
             try {
                 var res = await shareAPI('list', {
                     university: currentUni,
                     course_code: currentCode
                 });
-                shares = res.shares || [];
+                shares = (res.shares || []).filter(belongsToCurrentCourse);
             } catch (e2) {}
+
+            try {
+                var localCourseShares = JSON.parse(localStorage.getItem('unilink_course_shares') || '[]');
+                if (Array.isArray(localCourseShares)) {
+                    var matchedLocal = localCourseShares.filter(function(item) {
+                        if (!belongsToCurrentCourse(item)) return false;
+                        var alreadyInApi = shares.some(function(apiItem) {
+                            return String(apiItem.title || '').trim() === String(item.title || '').trim() &&
+                                   String(apiItem.category || '').trim() === String(item.category || '').trim();
+                        });
+                        return !alreadyInApi;
+                    });
+                    shares = matchedLocal.concat(shares);
+                }
+            } catch (e3) {}
 
             var summaries = shares.filter(function(s) {
                 var c = normalizeCat(s);
@@ -149,30 +246,32 @@
                 return c === 'نماذج اختبارات' || c.indexOf('اختبار') !== -1;
             });
 
+            var courseSpecificMap = {
+                'SE201': { summaryDesc: 'ملخص مفاهيم هندسة البرمجيات ودورة حياة النظام.', summaryFile: 'resources/psau-se-1.pdf', examDesc: 'نموذج أسئلة وتطبيقات عملية في هندسة البرمجيات.', examFile: 'resources/psau-se-2.pdf' },
+                'CS382': { summaryDesc: 'ملخص HTML وCSS وJavaScript وبناء صفحات الويب.', summaryFile: 'resources/psau-se-2.pdf', examDesc: 'نموذج اختبار عملي ونظري لمقرر برمجة الويب.', examFile: 'resources/psau-se-1.pdf' },
+                'CS3401': { summaryDesc: 'ملخص قوانين الحركة والموجات والكهرباء في الفيزياء.', summaryFile: 'resources/psau-other-1.pdf', examDesc: 'نموذج مسائل وتمارين مراجعة لمقرر الفيزياء.', examFile: 'resources/psau-other-1.pdf' },
+                'MED204': { summaryDesc: 'ملخص أجهزة الجسم والوظائف الحيوية للفسيولوجيا الطبية.', summaryFile: 'resources/ksu-med-2.pdf', examDesc: 'نموذج اختبار لمقرر الفسيولوجيا الطبية.', examFile: 'resources/ksu-med-1.pdf' },
+                'ACC201': { summaryDesc: 'ملخص القيود المحاسبية والقوائم المالية الأساسية.', summaryFile: 'resources/pnu-acc-1.pdf', examDesc: 'نموذج تمرين واختبار لمقرر المحاسبة المالية.', examFile: 'resources/pnu-acc-2.pdf' }
+            };
+            var cKey = String(currentCode || '').replace(/\s+/g, '').toUpperCase();
+            var cSpec = courseSpecificMap[cKey];
             var baseTpl = uniTemplates[currentUni] || {
                 summaryTitle: currentTitle,
-                summaryDesc: 'ملخص شامل لمقرر ' + currentTitle + ' للمراجعة السريعة.',
+                summaryDesc: 'ملخص خاص بمقرر ' + currentTitle + '.',
                 summaryFile: 'resources/psau-se-1.pdf',
                 examTitle: currentTitle,
-                examDesc: 'نموذج اختبار تدريبي لمقرر ' + currentTitle + '.',
+                examDesc: 'نموذج اختبار خاص بمقرر ' + currentTitle + '.',
                 examFile: 'resources/psau-se-2.pdf'
             };
             var tpl = {
                 summaryTitle: currentTitle,
-                summaryDesc: baseTpl.summaryDesc,
-                summaryFile: baseTpl.summaryFile,
+                summaryDesc: (cSpec && cSpec.summaryDesc) ? cSpec.summaryDesc : ('ملخص خاص بمقرر ' + currentTitle + '.'),
+                summaryFile: (cSpec && cSpec.summaryFile) ? cSpec.summaryFile : baseTpl.summaryFile,
                 examTitle: currentTitle,
-                examDesc: baseTpl.examDesc,
-                examFile: baseTpl.examFile
+                examDesc: (cSpec && cSpec.examDesc) ? cSpec.examDesc : ('نموذج اختبار خاص بمقرر ' + currentTitle + '.'),
+                examFile: (cSpec && cSpec.examFile) ? cSpec.examFile : baseTpl.examFile
             };
-            if (false) {
-                summaryTitle: currentTitle,
-                summaryDesc: 'ملخص شامل لمقرر ' + currentTitle + ' للمراجعة السريعة.',
-                summaryFile: 'resources/psau-se-1.pdf',
-                examTitle: currentTitle,
-                examDesc: 'نموذج اختبار تدريبي لمقرر ' + currentTitle + '.',
-                examFile: 'resources/psau-se-2.pdf'
-            };
+
 
             var defaultSummaryHtml =
                 '<h4>' + escapeHtml(tpl.summaryTitle) + '</h4>' +
@@ -185,6 +284,19 @@
                 '<p><span class="badge">نماذج اختبارات</span>' + (currentCode ? ' | <span class="badge">' + escapeHtml(currentCode) + '</span>' : '') + '</p>' +
                 '<p>' + escapeHtml(tpl.examDesc) + '</p>' +
                 '<div class="file-item-box"><a class="btn-download-link" href="' + escapeHtml(tpl.examFile) + '" download>تحميل الملف</a></div>';
+
+            var books = shares.filter(function(s) {
+                var c = normalizeCat(s);
+                return c === 'كتاب المادة' || c.indexOf('كتاب') !== -1;
+            });
+            if (books.length) {
+                var bookBox = document.getElementById('subject-book-box');
+                var tempBookWrap = document.createElement('div');
+                renderSharesList(tempBookWrap, books, canDelete, loadCourseFilesAndResources);
+                while (tempBookWrap.firstChild) {
+                    bookBox.appendChild(tempBookWrap.firstChild);
+                }
+            }
 
             renderCategoryItems(document.getElementById('summaries-box'), summaries, defaultSummaryHtml, canDelete, loadCourseFilesAndResources);
             renderCategoryItems(document.getElementById('exams-box'), exams, defaultExamHtml, canDelete, loadCourseFilesAndResources);

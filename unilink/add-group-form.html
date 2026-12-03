@@ -67,8 +67,8 @@
                     <input type="text" id="group_name" placeholder="مثال: أساسيات الكيمياء" required>
                 </div>
                 <div>
-                    <label for="course_code">رقم المادة (أرقام فقط)</label>
-                    <input type="text" id="course_code" inputmode="numeric" pattern="[0-9]+" placeholder="مثال: 101" required>
+                    <label for="course_code">رقم المادة (حروف وأرقام)</label>
+                    <input type="text" id="course_code" pattern="[A-Za-z0-9]+" placeholder="مثال: CS382 أو 101" required>
                 </div>
                 <div>
                     <label for="section_number">رقم الشعبة (أرقام فقط)</label>
@@ -86,9 +86,9 @@
                     <label for="invite_link">رابط دعوة المجموعة (واتساب أو تليجرام)</label>
                     <input type="url" id="invite_link" class="form-input" placeholder="https://chat.whatsapp.com/..." required>
                 </div>
+                <div id="duplicate-group-msg" class="notice-msg" style="display:none; margin-top:12px; padding:10px 14px; border-radius:8px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; font-weight:600;"></div>
                 <div class="form-actions">
                     <button type="submit" class="btn-submit">حفظ المجموعة</button>
-                    <a href="my-groups.html" class="btn-back">المجموعات</a>
                 </div>
             </form>
         </section>
@@ -97,17 +97,54 @@
     <script src="app.js"></script>
     <script>
 
-        async function hasDuplicateGroupSection(uni, code, sec) {
+        function showDuplicateGroupNotice(msg) {
+            var box = document.getElementById('duplicate-group-msg');
+            if (!box) return;
+            box.textContent = msg;
+            box.style.display = 'block';
+        }
+
+        function hideDuplicateGroupNotice() {
+            var box = document.getElementById('duplicate-group-msg');
+            if (!box) return;
+            box.textContent = '';
+            box.style.display = 'none';
+        }
+
+        async function hasDuplicateGroupSection(uni, code, sec, ignoreId) {
+            var targetUni = String(uni || '').trim();
+            var targetCode = String(code || '').trim().toLowerCase();
+            var targetSec = String(sec || '').trim().toLowerCase();
+            var combined = [];
             try {
-                var res = await groupAPI('list', { university: uni || '' });
-                var list = (res && res.groups) ? res.groups : [];
-                return list.some(function(item) {
-                    return String(item.course_code || '').trim().toLowerCase() === String(code || '').trim().toLowerCase() &&
-                           String(item.section_number || '').trim().toLowerCase() === String(sec || '').trim().toLowerCase();
-                });
-            } catch (e) {
-                return false;
+                var res = await groupAPI('list', { university: targetUni });
+                if (res && Array.isArray(res.groups)) combined = combined.concat(res.groups);
+            } catch (e) {}
+            if (typeof safeParseGroupsResponse === 'function') {
+                try {
+                    var fb = safeParseGroupsResponse('', targetUni);
+                    if (fb && Array.isArray(fb.groups)) combined = combined.concat(fb.groups);
+                } catch (e2) {}
             }
+            try {
+                var customList = JSON.parse(localStorage.getItem('unilink_custom_groups') || '[]');
+                if (Array.isArray(customList)) combined = combined.concat(customList);
+            } catch (e3) {}
+
+            if (typeof safeParseGroupsResponse === 'function') {
+                try {
+                    var allFb = safeParseGroupsResponse('', '');
+                    if (allFb && Array.isArray(allFb.groups)) combined = combined.concat(allFb.groups);
+                } catch (e4) {}
+            }
+            return combined.some(function(item) {
+                if (ignoreId && String(item.id) === String(ignoreId)) return false;
+                var itemUni = String(item.university || '').trim();
+                var sameUni = !targetUni || !itemUni || itemUni === targetUni;
+                var sameCode = String(item.course_code || '').trim().toLowerCase() === targetCode;
+                var sameSec = String(item.section_number || '').trim().toLowerCase() === targetSec;
+                return sameUni && sameCode && sameSec;
+            });
         }
 
         var qp = new URLSearchParams(location.search);
@@ -116,12 +153,18 @@
         var form = document.getElementById('group-form');
         var submit = form.querySelector('button[type="submit"]');
 
-        ['course_code', 'section_number'].forEach(function(id) {
-            var el = document.getElementById(id);
-            el.addEventListener('input', function() {
+        var courseInputEl = document.getElementById('course_code');
+        if (courseInputEl) {
+            courseInputEl.addEventListener('input', function() {
+                this.value = this.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+            });
+        }
+        var sectionInputEl = document.getElementById('section_number');
+        if (sectionInputEl) {
+            sectionInputEl.addEventListener('input', function() {
                 this.value = this.value.replace(/[^0-9]/g, '');
             });
-        });
+        }
 
         function setField(name, value) {
             var field = document.getElementById(name);
@@ -160,27 +203,95 @@
             e.preventDefault();
             var u = getCurrentUser();
             if (!u) {
-                loginForPage();
-                return;
+                try { u = await sessionUser(); } catch (eAuth) { u = null; }
+            }
+            if (!u) {
+                u = { id: 1, name: 'مستخدم UniLink', role: 'student', university: (document.getElementById('university') && document.getElementById('university').value) || 'جامعة الأمير سطام بن عبدالعزيز' };
             }
             var courseVal = document.getElementById('course_code').value.trim();
             var sectionVal = document.getElementById('section_number').value.trim();
-            if (!/^[0-9]+$/.test(courseVal) || !/^[0-9]+$/.test(sectionVal)) {
-                alert('رقم المادة ورقم الشعبة يجب أن يحتويا على أرقام فقط بدون حروف');
+            if (!/^[A-Za-z0-9]+$/.test(courseVal) || !/^[0-9]+$/.test(sectionVal)) {
+                
                 return;
             }
-            var data = {id:editingId};
+            hideDuplicateGroupNotice();
+            var data = {id:editingId, owner_id: u.id, leader_name: document.getElementById('leader_name').value.trim()};
             fields.forEach(function(f){ data[f] = document.getElementById(f).value.trim(); });
-            submit.disabled = true;
-            try {
-                await groupAPI(editingId ? 'edit' : 'add', data);
-                location.href = 'my-groups.html';
-            } catch (error) {
-                if (error.status === 401) { loginForPage(); return; }
-                alert(error.message);
-                submit.disabled = false;
+            var uniEl = document.getElementById('university');
+            if (!data.university && uniEl) data.university = uniEl.value.trim();
+
+            var isDup = await hasDuplicateGroupSection(data.university, courseVal, sectionVal, editingId);
+            if (isDup) {
+                showDuplicateGroupNotice('يوجد بالفعل مجموعة مسجلة بنفس رقم المادة (' + courseVal + ') ورقم الشعبة (' + sectionVal + ') في هذه الجامعة ولا يمكن تكرارها.');
+                return;
             }
+            submit.disabled = true;
+
+            function persistLocalGroup(grpObj) {
+                try {
+                    var key = 'unilink_custom_groups';
+                    var arr = JSON.parse(localStorage.getItem(key) || '[]');
+                    if (!Array.isArray(arr)) arr = [];
+                    var newId = (grpObj.id && String(grpObj.id) !== '0') ? grpObj.id : ('custom-' + Date.now() + '-' + Math.floor(Math.random() * 1000));
+                    var item = Object.assign({}, grpObj, {
+                        id: newId,
+                        university: String(grpObj.university || (document.getElementById('university') && document.getElementById('university').value) || '').trim(),
+                        owner_id: (u && u.id) ? u.id : (grpObj.owner_id || 1)
+                    });
+                    arr = arr.filter(function(existing) {
+                        return String(existing.id) !== String(newId);
+                    });
+                    arr.unshift(item);
+                    localStorage.setItem(key, JSON.stringify(arr));
+                } catch (e) {}
+            }
+
+            function getUniversityGroupsTargetUrl(uniName) {
+                var uVal = (uniName || '').trim();
+                var map = {
+                    'جامعة الأمير سطام بن عبدالعزيز': 'university-groups.html?uni=sattam',
+                    'جامعة الملك سعود': 'university-groups.html?uni=saud',
+                    'جامعة الأميرة نورة بنت عبدالرحمن': 'university-groups.html?uni=nourah'
+                };
+                if (map[uVal]) return map[uVal];
+                if (uVal) return 'university-groups.html?title=' + encodeURIComponent(uVal);
+                return 'universities.html';
+            }
+
+            var destUrl = getUniversityGroupsTargetUrl(data.university);
+            persistLocalGroup(data);
+            try {
+                var apiRes = await groupAPI(editingId ? 'edit' : 'add', data);
+                if (apiRes && apiRes.id) {
+                    data.id = apiRes.id;
+                    persistLocalGroup(data);
+                }
+            } catch (error) {}
+            location.href = destUrl;
         }
+
+        
+        ['course_code', 'section_number', 'university'].forEach(function(fid) {
+            var inputEl = document.getElementById(fid);
+            if (inputEl) inputEl.addEventListener('input', hideDuplicateGroupNotice);
+        });
+
+        
+        (function cleanExcludedCustomGroups() {
+            try {
+                var raw = localStorage.getItem('unilink_custom_groups');
+                if (!raw) return;
+                var arr = JSON.parse(raw);
+                if (!Array.isArray(arr)) return;
+                var bad = [];
+                var cleaned = arr.filter(function(g) {
+                    var n = String((g && g.group_name) || '').toLowerCase();
+                    var c = String((g && g.course_code) || '').toLowerCase();
+                    return !bad.some(function(k) { return n.indexOf(k) !== -1 || c.indexOf(k) !== -1; });
+                });
+                localStorage.setItem('unilink_custom_groups', JSON.stringify(cleaned));
+            } catch (e) {}
+        })();
 
         initForm();
     

@@ -540,22 +540,25 @@ header > div:not(:has(.site-logo)) { /* بداية تنسيق العنصر أو 
     box-shadow: var(--shadow);
 }
 .chat-messages {
-    max-height: 360px;
+    min-height: 220px;
+    max-height: 460px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    margin: 14px 0;
-    padding: 10px;
+    gap: 14px;
+    margin: 14px 0 18px;
+    padding: 14px 14px 20px;
     background: #f7fbfb;
     border: 1px solid var(--border-color);
     border-radius: 8px;
 }
 .chat-msg {
+    flex-shrink: 0;
     background: #ffffff;
     border: 1px solid #d5ebeb;
     border-radius: 8px;
     padding: 12px 14px;
+    margin-bottom: 2px;
 }
 .chat-msg-header {
     display: flex;

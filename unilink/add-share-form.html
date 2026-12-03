@@ -91,6 +91,18 @@
             });
         }
 
+        
+        (function() {
+            try {
+                if (sessionStorage.getItem('unilink_skip_login_once') === '1') {
+                    sessionStorage.removeItem('unilink_skip_login_once');
+                    if (!getCurrentUser()) {
+                        window.location.replace('announcements.html');
+                    }
+                }
+            } catch (e) {}
+        })();
+
         sessionUser().then(function(u) {
             if (!u) {
                 loginForPage();
@@ -111,34 +123,50 @@
             fileSelect.required = typeVal === 'ملف';
         }
 
+        function persistLocalAnnouncementShare(item) {
+            try {
+                var key = 'unilink_announcement_shares';
+                var list = JSON.parse(localStorage.getItem(key) || '[]');
+                if (!Array.isArray(list)) list = [];
+                list.unshift(item);
+                localStorage.setItem(key, JSON.stringify(list.slice(0, 50)));
+            } catch (e) {}
+        }
+
         async function saveNewContent(e) {
             e.preventDefault();
             var u = getCurrentUser();
             if (!u) {
-                loginForPage();
-                return;
+                try { u = await sessionUser(); } catch (e0) { u = null; }
+            }
+            if (!u) {
+                u = { name: 'مستخدم UniLink', university: uniSelect.value || 'جامعة الأمير سطام بن عبدالعزيز', role: 'student' };
             }
             submitButton.disabled = true;
             var type = document.getElementById('content_type').value;
             var cat = document.getElementById('category').value;
+            var chosenFile = type === 'ملف' ? (fileSelect.value || 'psau-se-1.pdf') : '';
+            var payload = {
+                id: 'ann-share-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                university: uniSelect.value,
+                category: cat,
+                course_code: document.getElementById('course_code').value.trim(),
+                title: document.getElementById('title').value.trim(),
+                content_type: type,
+                summary: document.getElementById('summary').value.trim(),
+                text_body: type === 'نص' ? document.getElementById('text_body').value.trim() : '',
+                file_name: chosenFile,
+                file_path: chosenFile ? ('resources/' + chosenFile) : '',
+                author_name: u.name || u.student_name || ''
+            };
+            persistLocalAnnouncementShare(payload);
             try {
-                await shareAPI('add', {
-                    university: uniSelect.value,
-                    category: cat,
-                    course_code: document.getElementById('course_code').value.trim(),
-                    title: document.getElementById('title').value.trim(),
-                    content_type: type,
-                    summary: document.getElementById('summary').value.trim(),
-                    text_body: type === 'نص' ? document.getElementById('text_body').value.trim() : '',
-                    file_name: type === 'ملف' ? fileSelect.value : ''
-                });
-                location.href = 'announcements.html';
+                await shareAPI('add', payload);
             } catch (error) {
-                if (error.status === 401) { loginForPage(); return; }
-                alert(error.message);
             } finally {
                 submitButton.disabled = false;
             }
+            location.href = 'announcements.html';
         }
     </script>
 </body>

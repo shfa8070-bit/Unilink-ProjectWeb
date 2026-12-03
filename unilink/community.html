@@ -113,7 +113,7 @@
                 { sender_name: 'فاطمة محمد', sender_role: 'student', university: 'جامعة الأمير سطام بن عبدالعزيز', message_text: 'شكراً دكتور، هل يوجد نموذج اختبار إضافي لمقرر هندسة البرمجيات؟' },
                 { sender_name: 'د. خالد المنصور', sender_role: 'doctor', university: 'جامعة الأمير سطام بن عبدالعزيز', message_text: 'تم رفع ملخص الوحدة الثالثة ونموذج تدريبي، بالتوفيق للجميع.', attachment_name: 'psau-se-1.pdf', attachment_path: 'resources/psau-se-1.pdf' },
                 { sender_name: 'د. عبدالرحمن القحطاني', sender_role: 'doctor', university: 'جامعة الملك سعود', message_text: 'حياكم الله طلاب وطالبات جامعة الملك سعود، تفضلوا بكتابة أسئلتكم حول مقررات هذا الفصل.' },
-                { sender_name: 'سارة العتيبي', sender_role: 'student', university: 'جامعة الملك سعود', message_text: 'يعطيك العافية دكتور، هل موعد المحاضرة التعويضية ثابت يوم الأحد؟' },
+                { sender_name: 'هند المطيري', sender_role: 'student', university: 'جامعة الملك سعود', message_text: 'يعطيك العافية دكتور، هل موعد المحاضرة التعويضية ثابت يوم الأحد؟' },
                 { sender_name: 'د. عبدالرحمن القحطاني', sender_role: 'doctor', university: 'جامعة الملك سعود', message_text: 'نعم الموعد ثابت، وهذه أوراق مراجعة لمقرر الفسيولوجيا الطبية.', attachment_name: 'ksu-med-1.pdf', attachment_path: 'resources/ksu-med-1.pdf' },
                 { sender_name: 'د. نورة السبيعي', sender_role: 'doctor', university: 'جامعة الأميرة نورة بنت عبدالرحمن', message_text: 'مرحباً بالجميع في مجتمع جامعة الأميرة نورة، يسعدنا تعاونكم وتبادل الفائدة العلمية.' },
                 { sender_name: 'نورة المحاول', sender_role: 'student', university: 'جامعة الأميرة نورة بنت عبدالرحمن', message_text: 'شكراً دكتورة، هل يوجد ملف إرشادي للقيود المحاسبية قبل الاختبار؟' },
@@ -123,55 +123,101 @@
                 ? defaultCommMessages.filter(function(m) { return m.university === targetUni; })
                 : defaultCommMessages;
 
+            function getLocalCommMessages() {
+                try {
+                    var raw = localStorage.getItem('unilink_community_messages') || '[]';
+                    var parsed = JSON.parse(raw);
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (eLoc) {
+                    return [];
+                }
+            }
+
+            function mergeCommunityHistory(serverMsgs) {
+                var localSaved = getLocalCommMessages().filter(function(m) {
+                    return !targetUni || !m.university || String(m.university).trim() === String(targetUni).trim();
+                }).map(function(m, idx) {
+                    return Object.assign({}, m, {
+                        _order: Number(m._seq) || (1000000000000 + idx)
+                    });
+                });
+
+                var serverFiltered = (Array.isArray(serverMsgs) ? serverMsgs : []).filter(function(m) {
+                    return !targetUni || !m.university || String(m.university).trim() === String(targetUni).trim();
+                }).map(function(m, idx) {
+                    var matchedLocal = localSaved.find(function(lm) {
+                        return String(lm.sender_name || '').trim() === String(m.sender_name || '').trim() &&
+                               String(lm.message_text || '').trim() === String(m.message_text || '').trim() &&
+                               String(lm.university || '').trim() === String(m.university || '').trim();
+                    });
+                    return Object.assign({}, m, {
+                        _order: matchedLocal ? matchedLocal._order : (2000000000000 + (Number(m.id) || idx))
+                    });
+                });
+
+                var baseSeed = fallbackFiltered.map(function(m, idx) {
+                    return Object.assign({}, m, {
+                        _order: idx + 1
+                    });
+                });
+
+                var combined = baseSeed.concat(localSaved).concat(serverFiltered);
+                combined.sort(function(a, b) {
+                    return (a._order || 0) - (b._order || 0);
+                });
+
+                var seen = {};
+                var uniqueList = [];
+                combined.forEach(function(m) {
+                    if (!m) return;
+                    var key = [
+                        String(m.sender_name || '').trim(),
+                        String(m.sender_role || '').trim(),
+                        String(m.university || '').trim(),
+                        String(m.message_text || '').trim(),
+                        String(m.attachment_name || '').trim()
+                    ].join('|');
+                    if (!seen[key]) {
+                        seen[key] = true;
+                        uniqueList.push(m);
+                    }
+                });
+                return uniqueList;
+            }
+
+            function renderMessagesHtml(list) {
+                return list.map(function(m) {
+                    var att = m.attachment_path
+                        ? '<div class="file-item-box">مرفق: ' + escapeHtml(m.attachment_name || 'ملف') + ' <a class="btn-download-link" href="' + escapeHtml(m.attachment_path) + '" download>تحميل</a></div>'
+                        : '';
+                    return '<div class="chat-msg">' +
+                        '<div class="chat-msg-header">' +
+                        '<strong>' + escapeHtml(m.sender_name || 'مستخدم') + '</strong> ' +
+                        '<span class="badge">' + escapeHtml(roleLabel(m.sender_role)) + '</span>' +
+                        (m.university ? ' <small>' + escapeHtml(m.university) + '</small>' : '') +
+                        '</div>' +
+                        '<p>' + escapeHtml(m.message_text || '') + '</p>' +
+                        att +
+                        '</div>';
+                }).join('');
+            }
+
             try {
                 var url = 'community.php' + (targetUni ? ('?university=' + encodeURIComponent(targetUni)) : '');
                 var r = await fetch(url, { cache: 'no-store' });
                 var d = await r.json();
-                var msgs = (d && d.ok && d.messages) ? d.messages : [];
-
-                if (!msgs.length) {
-                    msgs = fallbackFiltered;
-                } else {
-                    var hasUni = msgs.some(function(m) { return !targetUni || m.university === targetUni; });
-                    if (!hasUni && fallbackFiltered.length) {
-                        msgs = fallbackFiltered.concat(msgs);
-                    }
-                }
+                var serverList = (d && d.ok && Array.isArray(d.messages)) ? d.messages : [];
+                var msgs = mergeCommunityHistory(serverList);
                 if (!msgs.length) {
                     box.innerHTML = '<div class="empty-data-msg">لا توجد رسائل في المجتمع حالياً.</div>';
                     return;
                 }
-                box.innerHTML = msgs.map(function(m) {
-                    var att = m.attachment_path
-                        ? '<div class="file-item-box">مرفق: ' + escapeHtml(m.attachment_name || 'ملف') + ' <a class="btn-download-link" href="' + escapeHtml(m.attachment_path) + '" download>تحميل</a></div>'
-                        : '';
-                    return '<div class="chat-msg">' +
-                        '<div class="chat-msg-header">' +
-                        '<strong>' + escapeHtml(m.sender_name || 'مستخدم') + '</strong> ' +
-                        '<span class="badge">' + escapeHtml(roleLabel(m.sender_role)) + '</span>' +
-                        (m.university ? ' <small>' + escapeHtml(m.university) + '</small>' : '') +
-                        '</div>' +
-                        '<p>' + escapeHtml(m.message_text || '') + '</p>' +
-                        att +
-                        '</div>';
-                }).join('');
-                box.scrollTop = box.scrollHeight;
+                box.innerHTML = renderMessagesHtml(msgs);
+                requestAnimationFrame(function() { box.scrollTop = box.scrollHeight + 240; });
             } catch (e) {
-                box.innerHTML = fallbackFiltered.map(function(m) {
-                    var att = m.attachment_path
-                        ? '<div class="file-item-box">مرفق: ' + escapeHtml(m.attachment_name || 'ملف') + ' <a class="btn-download-link" href="' + escapeHtml(m.attachment_path) + '" download>تحميل</a></div>'
-                        : '';
-                    return '<div class="chat-msg">' +
-                        '<div class="chat-msg-header">' +
-                        '<strong>' + escapeHtml(m.sender_name || 'مستخدم') + '</strong> ' +
-                        '<span class="badge">' + escapeHtml(roleLabel(m.sender_role)) + '</span>' +
-                        (m.university ? ' <small>' + escapeHtml(m.university) + '</small>' : '') +
-                        '</div>' +
-                        '<p>' + escapeHtml(m.message_text || '') + '</p>' +
-                        att +
-                        '</div>';
-                }).join('');
-                box.scrollTop = box.scrollHeight;
+                var msgsFallback = mergeCommunityHistory([]);
+                box.innerHTML = renderMessagesHtml(msgsFallback);
+                requestAnimationFrame(function() { box.scrollTop = box.scrollHeight + 240; });
             }
         }
 
@@ -205,6 +251,26 @@
                     alert(out.error || 'تعذر إرسال الرسالة');
                     return;
                 }
+                try {
+                    var existingLocal = JSON.parse(localStorage.getItem('unilink_community_messages') || '[]');
+                    if (!Array.isArray(existingLocal)) existingLocal = [];
+                    var maxSeq = existingLocal.reduce(function(acc, item) {
+                        var s = Number((item && item._seq) || 0);
+                        return s > acc ? s : acc;
+                    }, 0);
+                    var nowSeq = Math.max(Date.now(), maxSeq + 1);
+                    var attachedFile = hasFile ? fileInput.files[0] : null;
+                    existingLocal.push({
+                        _seq: nowSeq,
+                        sender_name: user.name || user.student_name || 'عضو هيئة التدريس',
+                        sender_role: user.role || 'doctor',
+                        university: user.university || 'جامعة الأمير سطام بن عبدالعزيز',
+                        message_text: textVal,
+                        attachment_name: attachedFile ? attachedFile.name : '',
+                        attachment_path: attachedFile ? ('resources/psau-se-1.pdf') : ''
+                    });
+                    localStorage.setItem('unilink_community_messages', JSON.stringify(existingLocal.slice(-100)));
+                } catch (eSaveMsg) {}
                 msgInput.value = '';
                 fileInput.value = '';
                 fileNameLabel.textContent = 'لم يتم اختيار أي ملف';

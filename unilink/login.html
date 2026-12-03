@@ -60,7 +60,7 @@
             var backBtn = document.getElementById('login-back-btn');
             if (!backBtn) return;
             var nextVal = new URLSearchParams(location.search).get('next') || '';
-            var allowed = ['group-details.html', 'verify-email.html', 'add-group-form.html', 'my-groups.html', 'add-share-form.html', 'announcements.html', 'community.html', 'admin.html', 'index.html', 'universities.html', 'university-groups.html', 'group-files.html'];
+            var allowed = ['group-details.html', 'verify-email.html', 'add-group-form.html', 'my-groups.html', 'add-share-form.html', 'add-course-share.html', 'announcements.html', 'community.html', 'admin.html', 'index.html', 'universities.html', 'university-groups.html', 'group-files.html'];
             var cleanNext = nextVal.split('?')[0];
             if (nextVal && allowed.includes(cleanNext)) {
                 backBtn.setAttribute('href', nextVal);
@@ -111,7 +111,7 @@
                     isAllUniversities: u.role === 'leader'
                 });
                 var next = new URLSearchParams(location.search).get('next') || '';
-                var allowed = ['group-details.html', 'verify-email.html', 'add-group-form.html', 'my-groups.html', 'add-share-form.html', 'announcements.html', 'community.html', 'admin.html', 'index.html'];
+                var allowed = ['group-details.html', 'verify-email.html', 'add-group-form.html', 'my-groups.html', 'add-share-form.html', 'add-course-share.html', 'announcements.html', 'community.html', 'admin.html', 'index.html'];
                 location.href = allowed.includes(next.split('?')[0]) ? next : 'index.html';
             } catch (error) {
                 alert('حدث خطأ في الاتصال بالسيرفر');
@@ -120,37 +120,53 @@
     </script>
 
     <script>
+        function isAuthPage(urlStr) {
+            var clean = String(urlStr || '').split('?')[0].split('/').pop();
+            return clean === 'login.html' || clean === 'register.html' || clean === 'forgot-password.html';
+        }
+
+        function isProtectedForm(urlStr) {
+            var clean = String(urlStr || '').split('?')[0].split('/').pop();
+            return clean === 'add-share-form.html' || clean === 'add-course-share.html' || clean === 'add-group-form.html' || clean === 'group-files.html';
+        }
+
         function getLoginReturnTarget() {
-            var nextVal = new URLSearchParams(location.search).get('next') || '';
-            var cleanNext = nextVal.split('?')[0];
-            var blocked = ['login.html', 'register.html', 'forgot-password.html', ''];
-            if (nextVal && blocked.indexOf(cleanNext) === -1) {
-                return nextVal;
-            }
             try {
                 var saved = sessionStorage.getItem('unilink_return_to') || '';
-                if (saved && saved.indexOf('login.html') === -1 && saved.indexOf('register.html') === -1 && saved.indexOf('forgot-password.html') === -1) {
+                if (saved && !isAuthPage(saved)) {
                     return saved;
                 }
             } catch (e) {}
-            if (document.referrer && document.referrer.indexOf('login.html') === -1 && document.referrer.indexOf('register.html') === -1 && document.referrer.indexOf('forgot-password.html') === -1) {
+
+            if (document.referrer && !isAuthPage(document.referrer)) {
                 return document.referrer;
             }
-            return 'index.html';
+
+            var nextVal = new URLSearchParams(location.search).get('next') || '';
+            if (nextVal && !isAuthPage(nextVal) && !isProtectedForm(nextVal)) {
+                return nextVal;
+            }
+
+            return 'announcements.html';
         }
 
         function handleLoginBack(e) {
-            var target = getLoginReturnTarget();
             if (e) e.preventDefault();
-            if (target && target !== 'index.html') {
-                window.location.href = target;
+            try {
+                sessionStorage.setItem('unilink_skip_login_once', '1');
+                sessionStorage.removeItem('unilink_return_to');
+            } catch (err) {}
+
+            var target = getLoginReturnTarget();
+            if (target && !isAuthPage(target)) {
+                window.location.replace(target);
                 return false;
             }
-            if (window.history.length > 1 && document.referrer && document.referrer.indexOf('login.html') === -1) {
+            if (window.history.length > 1) {
                 window.history.back();
                 return false;
             }
-            window.location.href = 'index.html';
+            window.location.replace('index.html');
             return false;
         }
 
@@ -161,6 +177,5 @@
             }
         })();
     </script>
-
 </body>
 </html>

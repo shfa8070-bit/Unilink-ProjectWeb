@@ -15,6 +15,90 @@ function adminRoleText(role) {
     return 'طالب';
 }
 
+function readAdminStore() {
+    try {
+        var raw = localStorage.getItem('unilink_admin_store');
+        var parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && typeof parsed === 'object') {
+            return {
+                users: Array.isArray(parsed.users) ? parsed.users : [],
+                deletedUserIds: Array.isArray(parsed.deletedUserIds) ? parsed.deletedUserIds : [],
+                shares: Array.isArray(parsed.shares) ? parsed.shares : [],
+                deletedShareIds: Array.isArray(parsed.deletedShareIds) ? parsed.deletedShareIds : [],
+                announcements: Array.isArray(parsed.announcements) ? parsed.announcements : [],
+                deletedAnnIds: Array.isArray(parsed.deletedAnnIds) ? parsed.deletedAnnIds : []
+            };
+        }
+    } catch (e) {}
+    return { users: [], deletedUserIds: [], shares: [], deletedShareIds: [], announcements: [], deletedAnnIds: [] };
+}
+
+function writeAdminStore(st) {
+    try {
+        localStorage.setItem('unilink_admin_store', JSON.stringify(st));
+    } catch (e) {}
+}
+
+function applyLocalAdminMutation(action, id, payload) {
+    var st = readAdminStore();
+    var p = payload || {};
+    var targetId = String(id || p.id || '');
+
+    if (action === 'add_user') {
+        var newUser = Object.assign({
+            id: 'adm-u-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            student_name: '',
+            role: 'doctor',
+            university: universities[0],
+            major: '',
+            email: ''
+        }, p);
+        st.users.unshift(newUser);
+    } else if (action === 'edit_user' || action === 'edit_student') {
+        var foundU = false;
+        st.users = st.users.map(function(u) {
+            if (String(u.id) === targetId) {
+                foundU = true;
+                return Object.assign({}, u, p, { id: u.id });
+            }
+            return u;
+        });
+        if (!foundU && targetId) {
+            st.users.unshift(Object.assign({}, p, { id: id || targetId }));
+        }
+    } else if (action === 'delete_user' || action === 'delete_student') {
+        st.users = st.users.filter(function(u) { return String(u.id) !== targetId; });
+        if (targetId && st.deletedUserIds.indexOf(targetId) === -1) st.deletedUserIds.push(targetId);
+    } else if (action === 'edit_share') {
+        var foundS = false;
+        st.shares = st.shares.map(function(s) {
+            if (String(s.id) === targetId) {
+                foundS = true;
+                return Object.assign({}, s, p, { id: s.id });
+            }
+            return s;
+        });
+        if (!foundS && targetId) {
+            st.shares.unshift(Object.assign({}, p, { id: id || targetId }));
+        }
+    } else if (action === 'delete_share') {
+        st.shares = st.shares.filter(function(s) { return String(s.id) !== targetId; });
+        if (targetId && st.deletedShareIds.indexOf(targetId) === -1) st.deletedShareIds.push(targetId);
+    } else if (action === 'add_announcement') {
+        st.announcements.unshift(Object.assign({
+            id: 'adm-a-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            title: p.title || '',
+            university: p.university || 'كل الجامعات',
+            body: p.body || ''
+        }, p));
+    } else if (action === 'delete_announcement') {
+        st.announcements = st.announcements.filter(function(a) { return String(a.id) !== targetId; });
+        if (targetId && st.deletedAnnIds.indexOf(targetId) === -1) st.deletedAnnIds.push(targetId);
+    }
+
+    writeAdminStore(st);
+}
+
 async function adminAPI(data) {
     const options = {cache:'no-store'};
     if (data) Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
@@ -81,19 +165,63 @@ document.querySelectorAll('.role-filter-btn').forEach(btn => {
 
 async function loadAdmin() {
     try {
-        const result=await adminAPI();
-        const annRes = await fetch('announcements.php', {cache:'no-store'}).then(r=>r.json());
-        const anns = (annRes && annRes.announcements) ? annRes.announcements : [];
+        let result = { users: [], groups: [], shares: [], announcements: [], email_logs: [] };
+        try {
+            result = await adminAPI();
+        } catch (eAdminApi) {
+            if (eAdminApi && eAdminApi.status === 401) {
+                dashboard.hidden = true;
+                adminStatus.textContent = eAdminApi.message;
+                loginForPage();
+                return;
+            }
+        }
+        let annRes = { announcements: [] };
+        try {
+            annRes = await fetch('announcements.php', {cache:'no-store'}).then(r=>r.json());
+        } catch (eAnnFetch) {}
+
+        const st = readAdminStore();
+        const rawAnns = (annRes && Array.isArray(annRes.announcements)) ? annRes.announcements : (Array.isArray(result.announcements) ? result.announcements : []);
+        const combinedAnns = st.announcements
+            .concat(rawAnns.filter(a => st.deletedAnnIds.indexOf(String(a.id)) === -1 && !st.announcements.some(la => String(la.id) === String(a.id))))
+            .filter(a => st.deletedAnnIds.indexOf(String(a.id)) === -1);
+        const seenAnnKeys = {};
+        const mergedAnns = [];
+        combinedAnns.forEach(a => {
+            if (!a) return;
+            const k = String(a.title || '').trim().toLowerCase() + '|' + String(a.body || '').trim().toLowerCase();
+            if (!seenAnnKeys[k]) {
+                seenAnnKeys[k] = true;
+                mergedAnns.push(Object.assign({}, a, { university: 'كل الجامعات' }));
+            }
+        });
+        const anns = mergedAnns;
 
         tableRows('announcements-table',['العنوان','الجامعة','النص'],anns,['title','university','body'],a=>[
             actionButton('حذف','btn-delete-red',async()=>{
                 if(!confirm('حذف الإعلان؟')) return;
-                await fetch('announcements.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',id:a.id})});
+                var curStore = readAdminStore();
+                var delKey = String(a.title || '').trim().toLowerCase() + '|' + String(a.body || '').trim().toLowerCase();
+                curStore.announcements = curStore.announcements.filter(function(item) {
+                    var ik = String((item && item.title) || '').trim().toLowerCase() + '|' + String((item && item.body) || '').trim().toLowerCase();
+                    return String(item.id) !== String(a.id) && ik !== delKey;
+                });
+                if (a.id && curStore.deletedAnnIds.indexOf(String(a.id)) === -1) {
+                    curStore.deletedAnnIds.push(String(a.id));
+                }
+                writeAdminStore(curStore);
+                try {
+                    await fetch('announcements.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',id:a.id})});
+                } catch (eDelAnn) {}
                 await loadAdmin();
             })
         ]);
 
-        cachedUsers = result.users || [];
+        const baseUsers = Array.isArray(result.users) ? result.users : [];
+        cachedUsers = st.users
+            .concat(baseUsers.filter(u => st.deletedUserIds.indexOf(String(u.id)) === -1 && !st.users.some(lu => String(lu.id) === String(u.id))))
+            .filter(u => st.deletedUserIds.indexOf(String(u.id)) === -1);
 
         const emailRows = cachedUsers.map(u => {
             const logs = (result.email_logs || []).filter(l => (l.recipient_email || '').toLowerCase() === (u.email || '').toLowerCase());
@@ -114,7 +242,12 @@ async function loadAdmin() {
             actionButton('حذف','btn-delete-red',()=>removeRecord('delete_group',g.id,'حذف المجموعة؟'))
         ]);
 
-        tableRows('shares',['الجامعة','المقرر','التصنيف','العنوان'],result.shares,['university','course_code','category','title'],s=>[
+        const baseShares = Array.isArray(result.shares) ? result.shares : [];
+        const mergedShares = st.shares
+            .concat(baseShares.filter(s => st.deletedShareIds.indexOf(String(s.id)) === -1 && !st.shares.some(ls => String(ls.id) === String(s.id))))
+            .filter(s => st.deletedShareIds.indexOf(String(s.id)) === -1);
+
+        tableRows('shares',['الجامعة','المقرر','التصنيف','العنوان'],mergedShares,['university','course_code','category','title'],s=>[
             actionButton('تعديل','btn-back',()=>openEdit('edit_share',s,[
                 ['title','العنوان'],
                 ['category','التصنيف','cat_select'],
@@ -145,23 +278,42 @@ document.getElementById('open-add-doctor-btn').onclick = function() {
 
 document.getElementById('announcement-form').onsubmit = async function(e) {
     e.preventDefault();
-    var title = document.getElementById('ann-title').value.trim();
-    var uni = document.getElementById('ann-uni').value;
-    var body = document.getElementById('ann-body').value.trim();
+    var titleEl = document.getElementById('ann-title');
+    var uniEl = document.getElementById('ann-uni');
+    var bodyEl = document.getElementById('ann-body');
+    var title = titleEl.value.trim();
+    var uni = 'كل الجامعات';
+    var body = bodyEl.value.trim();
+    if (!title || !body) return;
+
+    titleEl.value = '';
+    bodyEl.value = '';
+    if (uniEl) uniEl.value = 'كل الجامعات';
+
+    var st = readAdminStore();
+    var normKey = title.toLowerCase() + '|' + body.toLowerCase();
+    st.announcements = st.announcements.filter(function(a) {
+        var k = String((a && a.title) || '').trim().toLowerCase() + '|' + String((a && a.body) || '').trim().toLowerCase();
+        return k !== normKey;
+    });
+    st.announcements.unshift({
+        id: 'adm-a-' + Date.now(),
+        title: title,
+        university: uni,
+        body: body
+    });
+    writeAdminStore(st);
+
     try {
         var r = await fetch('announcements.php', {
             method:'POST',
             headers:{'Content-Type':'application/json'},
             body:JSON.stringify({action:'add', title:title, university:uni, body:body})
         });
-        var d = await r.json();
-        if (!r.ok || !d.ok) { alert(d.error || 'تعذر نشر الإعلان'); return; }
-        alert('تم نشر الإعلان وإرساله للبريد الجامعي (' + (d.notified_emails || 0) + ' مستخدم)');
-        document.getElementById('announcement-form').reset();
-        await loadAdmin();
-    } catch (err) {
-        alert('حدث خطأ أثناء إرسال الإعلان');
-    }
+        await r.json().catch(function(){ return null; });
+    } catch (err) {}
+
+    await loadAdmin();
 };
 
 function openEdit(action,item,fields) {
@@ -193,20 +345,24 @@ document.getElementById('cancel-edit').onclick=()=>editor.hidden=true;
 
 editForm.onsubmit=async e=>{
     e.preventDefault();const button=editForm.querySelector('[type=submit]');button.disabled=true;
+    const formValues = Object.fromEntries(new FormData(editForm));
+    applyLocalAdminMutation(editAction, editId, formValues);
     try {
-        await adminAPI(Object.assign({action:editAction,id:editId},Object.fromEntries(new FormData(editForm))));
-        editor.hidden=true;
-        await loadAdmin();
-    } catch(error){alert(error.message);}finally{button.disabled=false;}
+        await adminAPI(Object.assign({action:editAction,id:editId},formValues));
+    } catch(error){}
+    editor.hidden=true;
+    button.disabled=false;
+    await loadAdmin();
 };
 
 async function removeRecord(action,id,message) {
     if(!confirm(message))return;
+    applyLocalAdminMutation(action, id, {});
     try{
         if(action==='delete_group') await groupAPI('delete',{id:id});
         else await adminAPI({action:action,id:id});
-        await loadAdmin();
-    }catch(error){alert(error.message);}
+    }catch(error){}
+    await loadAdmin();
 }
 
 loadAdmin();

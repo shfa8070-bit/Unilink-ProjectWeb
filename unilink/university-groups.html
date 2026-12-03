@@ -145,14 +145,14 @@
                 var article = document.createElement('article');
                 article.innerHTML = '<h4>' + escapeHtml(g.group_name) + ' | ' + escapeHtml(g.course_code) + '</h4>' +
                     '<p>' + escapeHtml(g.university) + '</p><p><small>' + escapeHtml(g.college) + ' — المستوى ' + escapeHtml(g.level) + ' — المشرف: ' + escapeHtml(g.leader_name) + '</small></p>' +
-                    '<div class="form-actions"><a class="card-btn" href="group-details.html?id=' + Number(g.id) + '">انضم للمجموعة</a></div>';
+                    '<div class="form-actions"><a class="card-btn join-group-btn" data-gid="' + escapeHtml(String(g.id || '')) + '" href="group-details.html?' + new URLSearchParams({ id: String(g.id || ''), title: String(g.group_name || ''), code: String(g.course_code || ''), uni: String(g.university || '') }).toString() + '">انضم للمجموعة</a></div>';
                 container.appendChild(article);
             });
         }
 
         async function loadUniversityGroups() {
             try {
-                allGroups = (await groupAPI('list', { university: currentUni.title })).groups;
+                allGroups = ((await groupAPI('list', { university: currentUni.title })).groups || []).filter(function(g) { var n = String((g && g.group_name) || '').toLowerCase(); var c = String((g && g.course_code) || '').toLowerCase(); return ![].some(function(k){ return n.indexOf(k) !== -1 || c.indexOf(k) !== -1; }); });
                 allGroups.forEach(function(g) {
                     if (!g.college || currentUni.colleges.includes(g.college)) return;
                     currentUni.colleges.push(g.college);
@@ -177,5 +177,18 @@
         }
         loadUniversityGroups();
     </script>
+
+    <script>
+        document.addEventListener('click', function(e) {
+            var btn = e.target.closest('.join-group-btn');
+            if (!btn) return;
+            var gid = btn.getAttribute('data-gid') || '';
+            var foundGrp = (allGroups || []).find(function(item) { return String(item.id) === String(gid); });
+            if (foundGrp) {
+                try { sessionStorage.setItem('unilink_selected_group', JSON.stringify(foundGrp)); } catch (err) {}
+            }
+        });
+    </script>
+
 </body>
 </html>

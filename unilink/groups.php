@@ -123,8 +123,8 @@ try {
         $time = textField($data, 'meeting_time');
         $link = textField($data, 'invite_link');
 
-        if (!ctype_digit($code) || !ctype_digit($section)) {
-            fail('تنبيه: رقم المادة ورقم الشعبة يجب أن يحتويا على أرقام فقط.');
+        if (!ctype_alnum($code) || !ctype_digit($section)) {
+            fail('تنبيه: رقم المادة يجب أن يحتوي على حروف وأرقام فقط، ورقم الشعبة أرقام فقط.');
         }
         if (!isset($domains[$uni]) || !$college || !in_array($level, ['1','2','3','4','5','6','7','8'], true) || !$name || !$code || !$section || !$leader || !$link) {
             fail('يرجى تعبئة جميع الحقول المطلوبة بما في ذلك رقم المادة ورقم الشعبة.');

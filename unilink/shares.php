@@ -34,7 +34,7 @@ function shareResponse($data, $status = 200) {
     exit;
 }
 
-$allowedCategories = ['أخبار', 'ملخصات', 'نماذج اختبارات'];
+$allowedCategories = ['أخبار', 'ملخصات', 'نماذج اختبارات', 'كتاب المادة'];
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {

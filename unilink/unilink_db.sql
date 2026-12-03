@@ -59,8 +59,8 @@ CREATE TABLE `groups_table` (
 
 INSERT INTO `groups_table` (`id`, `university`, `college`, `level`, `group_name`, `course_code`, `section_number`, `leader_name`, `meeting_time`, `created_at`, `invite_link`, `owner_id`) VALUES
 (1, 'جامعة الأمير سطام بن عبدالعزيز', 'كلية الهندسة وعلوم الحاسب', '5', 'هندسة برمجيات', '201', '101', 'د. خالد المنصور', 'الاثنين 8:00 مساءً', '2026-12-01 10:00:00', 'https://chat.whatsapp.com/UniLinkPSAU1', 10),
-(4, 'جامعة الملك سعود', 'كلية الطب', '4', 'تشريح الإنسان', '202', '201', 'د. سارة العتيبي', 'الأحد 6:00 مساءً', '2026-12-01 10:15:00', 'https://chat.whatsapp.com/UniLinkKSU1', 11),
-(7, 'جامعة الأميرة نورة بنت عبدالرحمن', 'كلية الإدارة والأعمال', '4', 'المحاسبة المالية', '203', '301', 'د. فهد الدوسري', 'الأحد 8:00 مساءً', '2026-12-01 10:30:00', 'https://chat.whatsapp.com/UniLinkPNU1', 12);
+(4, 'جامعة الملك سعود', 'كلية الطب', '4', 'تشريح الإنسان', '202', '201', 'د. ماجد الشهري', 'الأحد 6:00 مساءً', '2026-12-01 10:15:00', 'https://chat.whatsapp.com/UniLinkKSU1', 11),
+(7, 'جامعة الأميرة نورة بنت عبدالرحمن', 'كلية الإدارة والأعمال', '4', 'المحاسبة المالية', '203', '301', 'د. نورة السبيعي', 'الأحد 8:00 مساءً', '2026-12-01 10:30:00', 'https://chat.whatsapp.com/UniLinkPNU1', 12);
 
 CREATE TABLE `shares_table` (
   `id` int(11) NOT NULL AUTO_INCREMENT,

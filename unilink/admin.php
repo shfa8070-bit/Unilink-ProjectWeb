@@ -103,17 +103,18 @@ try {
         $summary = field($data,'summary');
         $text = field($data,'text_body');
         $category = field($data,'category');
-        $allowedCategories = ['أخبار', 'ملخص', 'نماذج اختبارات', 'غير ذلك'];
-        if (!in_array($category, $allowedCategories, true)) $category = 'ملخص';
+        $allowedCategories = ['أخبار', 'ملخص', 'ملخصات', 'نماذج اختبارات', 'كتاب المادة', 'غير ذلك'];
+        if (!in_array($category, $allowedCategories, true)) $category = 'ملخصات';
         if (!$title || !$summary || mb_strlen($title)>200) adminFail('يرجى إدخال العنوان والملخص');
 
         $stmt = $conn->prepare('SELECT content_type FROM shares_table WHERE id=?');
         $stmt->bind_param('i',$id); $stmt->execute();
         $share = $stmt->get_result()->fetch_assoc();
         if (!$share) adminFail('المصدر غير موجود',404);
+        $contentType = $share['content_type'] ?: ($text !== '' ? 'نص' : 'ملف');
 
         $stmt = $conn->prepare('UPDATE shares_table SET title=?,category=?,content_type=?,summary=?,text_body=? WHERE id=?');
-        $stmt->bind_param('sssssi',$title,$category,$category,$summary,$text,$id); $stmt->execute();
+        $stmt->bind_param('sssssi',$title,$category,$contentType,$summary,$text,$id); $stmt->execute();
         adminReply(['ok'=>true]);
     }
 

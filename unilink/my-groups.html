@@ -72,16 +72,24 @@
             list.innerHTML = filtered.length ? '' : '<div class="empty-data-msg">لا توجد مجموعات حالياً.</div>';
             filtered.forEach(function(g) {
                 var card = document.createElement('article');
+var displayLeader = (currentUserObj && currentUserObj.role === 'doctor')
+                    ? (currentUserObj.name || currentUserObj.student_name || g.leader_name)
+                    : g.leader_name;
                 card.innerHTML = '<h3>' + escapeHtml(g.group_name) + '</h3>' +
                     '<p>الجامعة: <span class="badge">' + escapeHtml(g.university) + '</span></p>' +
                     '<p>الكلية: ' + escapeHtml(g.college || '-') + ' | المستوى: ' + escapeHtml(g.level || '-') + ' | رقم المادة: ' + escapeHtml(g.course_code || '-') + ' | رقم الشعبة: ' + escapeHtml(g.section_number || '-') + '</p>' +
-                    '<p>المشرف: ' + escapeHtml(g.leader_name) + (g.meeting_time ? ' — الموعد: ' + escapeHtml(g.meeting_time) : '') + '</p>';
+                    '<p>المشرف: ' + escapeHtml(displayLeader) + (g.meeting_time ? ' — الموعد: ' + escapeHtml(g.meeting_time) : '') + '</p>';
                 var actions = document.createElement('div');
                 actions.className = 'action-box';
                 var openFilesBtn = document.createElement('a');
                 openFilesBtn.className = 'card-btn';
                 openFilesBtn.textContent = 'ملفات المادة والمصادر';
                 openFilesBtn.href = groupFilesUrl(g);
+                (function(grpItem) {
+                    openFilesBtn.addEventListener('click', function() {
+                        try { sessionStorage.setItem('unilink_selected_group', JSON.stringify(grpItem)); } catch (e) {}
+                    });
+                })(g);
                 actions.appendChild(openFilesBtn);
 
                 if (currentUserObj && (currentUserObj.role === 'leader' || Number(g.owner_id) === Number(currentUserObj.id))) {
@@ -136,7 +144,7 @@
             }
             try {
                 var data = await groupAPI('list', {});
-                groups = (data && data.groups && data.groups.length) ? data.groups : safeParseGroupsResponse('', '').groups;
+                var rawGrps = (data && data.groups && data.groups.length) ? data.groups : safeParseGroupsResponse('', '').groups; groups = (rawGrps || []).filter(function(g) { var n = String((g && g.group_name) || '').toLowerCase(); var c = String((g && g.course_code) || '').toLowerCase(); return ![].some(function(k){ return n.indexOf(k) !== -1 || c.indexOf(k) !== -1; }); });
             } catch (err) {
                 groups = safeParseGroupsResponse('', '').groups;
             }

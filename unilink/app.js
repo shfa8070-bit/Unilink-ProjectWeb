@@ -5,27 +5,66 @@ function safeParseGroupsResponse(rawText, uniFilter) {
         var firstBrace = clean.indexOf('{');
         if (firstBrace > 0) clean = clean.slice(firstBrace);
         var parsed = JSON.parse(clean);
-        if (parsed && parsed.ok && Array.isArray(parsed.groups) && parsed.groups.length > 0) {
+        if (parsed && parsed.ok && Array.isArray(parsed.groups)) {
+            var list = parsed.groups.slice();
+            try {
+                var customArr2 = JSON.parse(localStorage.getItem('unilink_custom_groups') || '[]');
+                if (Array.isArray(customArr2) && customArr2.length) {
+                    customArr2.forEach(function(cg) {
+                        var matchesUni = !uniFilter || String(cg.university || '').trim() === String(uniFilter || '').trim();
+                        var exists2 = list.some(function(mg) {
+                            return String(mg.id) === String(cg.id) ||
+                                   (String(mg.group_name || '').trim() === String(cg.group_name || '').trim() &&
+                                    String(mg.course_code || '').trim() === String(cg.course_code || '').trim() &&
+                                    String(mg.university || '').trim() === String(cg.university || '').trim());
+                        });
+                        if (matchesUni && !exists2) list.unshift(cg);
+                    });
+                }
+            } catch (e3) {}
+            parsed.groups = list.filter(function(g) { return !isExcludedGroup(g); });
             return parsed;
         }
     } catch (e) {}
 
+        function isExcludedGroup(g) {
+        var name = String((g && g.group_name) || '').toLowerCase();
+        var code = String((g && g.course_code) || '').toLowerCase();
+        var bad = [];
+        return bad.some(function(k) { return name.indexOf(k) !== -1 || code.indexOf(k) !== -1; });
+    }
+
     var defaultGroups = [
         { id: 'psau-201', group_name: 'هندسة برمجيات', course_code: 'SE201', section_number: '101', university: 'جامعة الأمير سطام بن عبدالعزيز', college: 'كلية الهندسة وعلوم الحاسب', level: 'المستوى الخامس', leader_name: 'د. خالد المنصور', meeting_time: 'الاثنين 8:00 مساءً' },
-        { id: 'psau-382', group_name: 'برمجة الويب', course_code: 'CS382', section_number: '102', university: 'جامعة الأمير سطام بن عبدالعزيز', college: 'كلية الهندسة وعلوم الحاسب', level: 'المستوى السادس', leader_name: 'د. خالد المنصور', meeting_time: 'الأربعاء 6:00 مساءً' },
-        { id: 'psau-102', group_name: 'قواعد البيانات', course_code: 'CS102', section_number: '103', university: 'جامعة الأمير سطام بن عبدالعزيز', college: 'كلية الهندسة وعلوم الحاسب', level: 'المستوى الرابع', leader_name: 'د. خالد المنصور', meeting_time: 'الثلاثاء 7:00 مساءً' },
+        { id: 'psau-382', group_name: 'برمجة الويب', course_code: 'CS382', section_number: '102', university: 'جامعة الأمير سطام بن عبدالعزيز', college: 'كلية الهندسة وعلوم الحاسب', level: 'المستوى السادس', leader_name: 'د. طارق الزهراني', meeting_time: 'الأربعاء 6:00 مساءً' },
         { id: 'ksu-204', group_name: 'الفسيولوجيا الطبية', course_code: 'MED204', section_number: '201', university: 'جامعة الملك سعود', college: 'كلية الطب', level: 'المستوى الرابع', leader_name: 'د. عبدالرحمن القحطاني', meeting_time: 'الأحد 5:00 مساءً' },
-        { id: 'ksu-201', group_name: 'التشريح العام', course_code: 'MED201', section_number: '202', university: 'جامعة الملك سعود', college: 'كلية الطب', level: 'المستوى الثالث', leader_name: 'د. عبدالرحمن القحطاني', meeting_time: 'الثلاثاء 5:00 مساءً' },
-        { id: 'ksu-101', group_name: 'الإحصاء الحيوي', course_code: 'STAT101', section_number: '203', university: 'جامعة الملك سعود', college: 'كلية العلوم', level: 'المستوى الثالث', leader_name: 'د. عبدالرحمن القحطاني', meeting_time: 'الخميس 4:00 مساءً' },
+        { id: 'ksu-201', group_name: 'التشريح العام', course_code: 'MED201', section_number: '202', university: 'جامعة الملك سعود', college: 'كلية الطب', level: 'المستوى الثالث', leader_name: 'د. ماجد الشهري', meeting_time: 'الثلاثاء 5:00 مساءً' },
+        { id: 'ksu-101', group_name: 'الإحصاء الحيوي', course_code: 'STAT101', section_number: '203', university: 'جامعة الملك سعود', college: 'كلية العلوم', level: 'المستوى الثالث', leader_name: 'د. ليلى الحربي', meeting_time: 'الخميس 4:00 مساءً' },
         { id: 'pnu-201', group_name: 'المحاسبة المالية', course_code: 'ACC201', section_number: '301', university: 'جامعة الأميرة نورة بنت عبدالرحمن', college: 'كلية إدارة الأعمال', level: 'المستوى الرابع', leader_name: 'د. نورة السبيعي', meeting_time: 'الاثنين 6:30 مساءً' },
-        { id: 'pnu-302', group_name: 'محاسبة التكاليف', course_code: 'ACC302', section_number: '302', university: 'جامعة الأميرة نورة بنت عبدالرحمن', college: 'كلية إدارة الأعمال', level: 'المستوى السادس', leader_name: 'د. نورة السبيعي', meeting_time: 'الأربعاء 7:30 مساءً' },
-        { id: 'pnu-210', group_name: 'أساسيات التمويل', course_code: 'FIN210', section_number: '303', university: 'جامعة الأميرة نورة بنت عبدالرحمن', college: 'كلية إدارة الأعمال', level: 'المستوى الخامس', leader_name: 'د. نورة السبيعي', meeting_time: 'الأحد 7:00 مساءً' }
+        { id: 'pnu-302', group_name: 'محاسبة التكاليف', course_code: 'ACC302', section_number: '302', university: 'جامعة الأميرة نورة بنت عبدالرحمن', college: 'كلية إدارة الأعمال', level: 'المستوى السادس', leader_name: 'د. فهد الدوسري', meeting_time: 'الأربعاء 7:30 مساءً' },
+        { id: 'pnu-210', group_name: 'أساسيات التمويل', course_code: 'FIN210', section_number: '303', university: 'جامعة الأميرة نورة بنت عبدالرحمن', college: 'كلية إدارة الأعمال', level: 'المستوى الخامس', leader_name: 'د. ريم الشمري', meeting_time: 'الأحد 7:00 مساءً' }
     ];
 
+    var merged = defaultGroups.slice();
+    try {
+        var customArr = JSON.parse(localStorage.getItem('unilink_custom_groups') || '[]');
+        if (Array.isArray(customArr) && customArr.length) {
+            customArr.forEach(function(cg) {
+                var exists = merged.some(function(mg) {
+                    return String(mg.id) === String(cg.id) ||
+                           (String(mg.group_name || '').trim() === String(cg.group_name || '').trim() &&
+                            String(mg.course_code || '').trim() === String(cg.course_code || '').trim() &&
+                            String(mg.university || '').trim() === String(cg.university || '').trim());
+                });
+                if (!exists) merged.unshift(cg);
+            });
+        }
+    } catch (e2) {}
+
     var filtered = uniFilter
-        ? defaultGroups.filter(function(g) { return g.university === uniFilter; })
-        : defaultGroups;
-    return { ok: true, groups: filtered };
+        ? merged.filter(function(g) { return g.university === uniFilter; })
+        : merged;
+    return { ok: true, groups: filtered.filter(function(g) { return !isExcludedGroup(g); }) };
 }
 
 function escapeHtml(str) {
@@ -133,7 +172,7 @@ document.addEventListener('click', function(e) {
     }
     var href = link.getAttribute('href') || '';
     var targetPage = href.split('?')[0];
-    var loginRequiredPages = ['add-share-form.html', 'group-files.html'];
+    var loginRequiredPages = ['add-share-form.html', 'add-course-share.html', 'group-files.html'];
     if (loginRequiredPages.indexOf(targetPage) !== -1 && !getCurrentUser()) {
         e.preventDefault();
         try { sessionStorage.setItem('unilink_return_to', window.location.href); } catch (err) {} window.location.href = 'login.html?next=' + encodeURIComponent(href);

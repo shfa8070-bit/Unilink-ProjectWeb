@@ -177,16 +177,59 @@
             var anns = [];
             var shares = [];
             try {
-                var annUrl = 'announcements.php' + (targetUni ? ('?university=' + encodeURIComponent(targetUni)) : '');
-                var r = await fetch(annUrl, { cache: 'no-store' });
-                var d = await r.json();
-                anns = (d && d.ok && d.announcements) ? d.announcements : [];
+                try {
+                    var annUrl = 'announcements.php' + (targetUni ? ('?university=' + encodeURIComponent(targetUni)) : '');
+                    var r = await fetch(annUrl, { cache: 'no-store' });
+                    var d = await r.json();
+                    anns = (d && d.ok && Array.isArray(d.announcements)) ? d.announcements.slice() : [];
+                } catch (eAnnApi) {
+                    anns = [];
+                }
+                try {
+                    var admRaw = localStorage.getItem('unilink_admin_store');
+                    var admObj = admRaw ? JSON.parse(admRaw) : null;
+                    if (admObj && Array.isArray(admObj.announcements) && admObj.announcements.length) {
+                        var delSet = Array.isArray(admObj.deletedAnnIds) ? admObj.deletedAnnIds : [];
+                        var combinedA = admObj.announcements.concat(anns).filter(function(item) {
+                            return item && delSet.indexOf(String(item.id)) === -1;
+                        });
+                        var seenA = {};
+                        anns = [];
+                        combinedA.forEach(function(item) {
+                            var k = String(item.title || '').trim().toLowerCase() + '|' + String(item.body || '').trim().toLowerCase();
+                            if (!seenA[k]) {
+                                seenA[k] = true;
+                                anns.push(Object.assign({}, item, { university: item.university || 'كل الجامعات' }));
+                            }
+                        });
+                    }
+                } catch (eAdmStore) {}
             } catch (e) {}
 
             try {
                 var query = targetUni ? { university: targetUni } : {};
-                var data = await shareAPI('list', query);
-                shares = data.shares || [];
+                try {
+                    var data = await shareAPI('list', query);
+                    shares = (data && Array.isArray(data.shares)) ? data.shares.slice() : [];
+                } catch (eShareApi) {
+                    shares = [];
+                }
+                try {
+                    var localAnnShares = JSON.parse(localStorage.getItem('unilink_announcement_shares') || '[]');
+                    if (Array.isArray(localAnnShares) && localAnnShares.length) {
+                        var filteredLocalAnn = localAnnShares.filter(function(item) {
+                            var matchUni = !query.university || query.university === 'كل الجامعات' ||
+                                !item.university || item.university === 'كل الجامعات' ||
+                                String(item.university).trim() === String(query.university).trim();
+                            var alreadyExists = shares.some(function(apiItem) {
+                                return String(apiItem.title || '').trim() === String(item.title || '').trim() &&
+                                       String(apiItem.category || '').trim() === String(item.category || '').trim();
+                            });
+                            return matchUni && !alreadyExists;
+                        });
+                        shares = filteredLocalAnn.concat(shares);
+                    }
+                } catch (eLocalAnn) {}
             } catch (e2) {}
 
             var filteredAnns = anns.filter(function(a) {
